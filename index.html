@@ -528,6 +528,7 @@ A.login = async function () {
 };
 
 function acceptSession(r) {
+  ST = blankState();
   if (r.content) { setContent(r.content); LS.set(K.cache, JSON.stringify(r.content)); }
   loadLocalState();
   if (r.state) ST = Object.assign(blankState(), u2merge(ST, r.state));
@@ -538,7 +539,7 @@ function handleAuthErr(e) {
   if (e === "stopped" || e === "bad_code" || e === "email_mismatch" || e === "devices") { doLogout(ERR[e]); }
 }
 function doLogout(msg) {
-  LS.del(K.code); LS.del(K.cache); U.code = ""; C = null; closeAll();
+  LS.del(K.code); LS.del(K.cache); U.code = ""; U.email = ""; clearTimeout(saveTimer); C = null; ST = blankState(); QZ = null; closeAll();
   gateView(msg || "");
 }
 A.logout = function () { if (confirm("تسجيل الخروج؟")) doLogout(""); };
