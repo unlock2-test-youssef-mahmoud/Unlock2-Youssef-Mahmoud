@@ -324,6 +324,13 @@ body.wide .rgs .ring{width:96px!important;height:96px!important}body.wide .rgs .
 
 .flip.cin{animation:cin .38s cubic-bezier(.2,.8,.3,1) backwards}@keyframes cin{from{opacity:0;transform:translateY(26px) scale(.94)}to{opacity:1;transform:none}}
 
+#wtip{position:fixed;left:12px;right:12px;bottom:104px;z-index:60;background:var(--card);border-radius:20px;box-shadow:0 10px 34px rgba(22,35,59,.28);padding:12px 14px;display:flex;align-items:center;gap:12px;direction:ltr;animation:fd .2s both}
+#wtip .tm{flex:1;display:grid;gap:2px;min-width:0}#wtip .tm b{font-size:1.15rem}#wtip .tm span{direction:rtl;text-align:left;font-weight:800;font-size:1.05rem;color:var(--bl)}
+#wtip .tx{border:0;background:var(--soft);color:var(--mut);width:34px;height:34px;border-radius:50%;display:grid;place-items:center}
+body.wide #wtip{left:auto;right:24px;width:380px}
+.pr{cursor:pointer}
+.li .grow{text-align:center}.li .grow small{display:flex;justify-content:center;align-items:center;gap:6px}
+
 </style>
 </head>
 <body></body>
@@ -1026,7 +1033,7 @@ function rlItem(k) {
   const q = RQ, it = q.item, col = rlCol(k), N = (it.qs || []).length;
   if (q.phase === "read") {
     const head = `<button class="sx" style="justify-self:start" data-act="rlback">${I("arrow-left", "currentColor", 16)} القائمة</button><div class="c"><div>${unitTag(it.u)}</div><h2 class="en" style="margin:6px 0 0;color:${col}">${esc(it.title)}</h2></div>`;
-    const body = k === "r" ? `<div class="c">${passageHtml(it, true)}</div>` : `${playerHtml(false)}<div class="c note"><b>${I("headphones", col, 34)}<br>اسمع المقطع كويس</b>تقدر تسمعه أكتر من مرة، وبعدين ابدأ الأسئلة. النص هيظهر بعد ما تخلص.</div>`;
+    const body = k === "r" ? `<div class="c"><p class="hint" style="margin:0 0 6px">${I("bulb", "#f2b01e", 16)} دوس على أي كلمة تشوف معناها</p>${passageHtml(it, true)}</div>` : `${playerHtml(false)}<div class="c note"><b>${I("headphones", col, 34)}<br>اسمع المقطع كويس</b>تقدر تسمعه أكتر من مرة، وبعدين ابدأ الأسئلة. النص هيظهر بعد ما تخلص.</div>`;
     return head + body + `<div class="stick"><button class="btn tap" style="background:${col}" data-act="rlstart">ابدأ الأسئلة (${N}) ${I("arrow-left", "#fff", 20)}</button></div>`;
   }
   if (q.phase === "res") return rlResult(k);
@@ -1073,6 +1080,59 @@ A.psheetOpen = () => {
   $("#shade").classList.add("on"); ps.classList.add("on");
 };
 A.closeall = () => closeAll();
+
+
+/* ---- tap a word → translation ---- */
+function glLookup(raw) {
+  const w = raw.toLowerCase().replace(/’/g, "'");
+  const gl = (RQ && RQ.item && RQ.item.gl) || {};
+  const cands = [w, w.replace(/'s$/, ""), w.replace(/s$/, ""), w.replace(/es$/, ""), w.replace(/ies$/, "y"), w.replace(/ing$/, ""), w.replace(/ing$/, "e"), w.replace(/ed$/, ""), w.replace(/ed$/, "e")];
+  for (const c of cands) if (gl[c]) return gl[c];
+  for (const c of cands) { const v = C.v.find(x => x.w.toLowerCase() === c); if (v) return v.a; }
+  return null;
+}
+function wordAt(x, y) {
+  let r = null;
+  if (document.caretRangeFromPoint) r = document.caretRangeFromPoint(x, y);
+  else if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(x, y); if (p) { r = document.createRange(); r.setStart(p.offsetNode, p.offset); } }
+  if (!r || !r.startContainer || r.startContainer.nodeType !== 3) return null;
+  const t = r.startContainer.textContent, o = r.startOffset, re = /[A-Za-zÀ-ÿ0-9'’]/;
+  let a = o, b = o;
+  while (a > 0 && re.test(t[a - 1])) a--;
+  while (b < t.length && re.test(t[b])) b++;
+  const w = t.slice(a, b).replace(/^['’]+|['’]+$/g, "");
+  return w || null;
+}
+function hideTip() { const t = $("#wtip"); if (t) t.remove(); }
+document.addEventListener("click", e => {
+  const pr = e.target.closest && e.target.closest(".pr");
+  if (!pr || !RQ) { if (!(e.target.closest && e.target.closest("#wtip"))) hideTip(); return; }
+  const w = wordAt(e.clientX, e.clientY); hideTip();
+  if (!w || /^\d/.test(w)) return;
+  const tip = document.createElement("div"); tip.id = "wtip"; tip.dataset.w = w;
+  const paint = (ar, ld) => { tip.innerHTML = `<button class="spk" data-act="speak" data-w="${esc(w)}">${I("volume", "currentColor", 20)}</button><div class="tm"><b class="en">${esc(w)}</b><span>${ld ? "جاري الترجمة…" : ar ? esc(ar) : "مش لاقي ترجمة، جرّب تاني"}</span></div><button class="tx" data-act="tipx">${I("x", "currentColor", 18)}</button>`; };
+  const local = glLookup(w);
+  if (local) { paint(local); document.body.appendChild(tip); return; }
+  const key = w.toLowerCase(), cache = trCache();
+  if (cache[key]) { paint(cache[key]); document.body.appendChild(tip); return; }
+  paint("", true); document.body.appendChild(tip);
+  fetchTr(key).then(ar => { if (ar) { cache[key] = ar; try { LS.set("u2.tr", JSON.stringify(cache)); } catch (e) { } } if (tip.isConnected && tip.dataset.w === w) paint(ar || (navigator.onLine ? "" : "محتاج نت عشان الترجمة")); }).catch(() => { if (tip.isConnected) paint(navigator.onLine ? "" : "محتاج نت عشان الترجمة"); });
+});
+function trCache() { try { return JSON.parse(LS.get("u2.tr") || "{}"); } catch (e) { return {}; } }
+async function fetchTr(w) {
+  try {
+    const r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&dt=bd&q=" + encodeURIComponent(w));
+    const d = await r.json();
+    const main = (d[0] || []).map(x => x[0]).join("").trim();
+    const alts = []; (d[1] || []).forEach(g => (g[1] || []).slice(0, 2).forEach(x => { if (x && x !== main && !alts.includes(x)) alts.push(x); }));
+    const out = [main].concat(alts.slice(0, 2)).filter(Boolean).join(" / ");
+    if (out) return out;
+  } catch (e) { }
+  const r2 = await fetch("https://api.mymemory.translated.net/get?langpair=en|ar&q=" + encodeURIComponent(w));
+  const d2 = await r2.json();
+  return ((d2 && d2.responseData && d2.responseData.translatedText) || "").trim();
+}
+A.tipx = hideTip;
 
 /* ===== home / plan / settings / events ===== */
 const FSN = ["عادي", "كبير", "أكبر"];
