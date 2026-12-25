@@ -257,6 +257,32 @@ body.wide .chipg.uc3{grid-template-columns:repeat(4,1fr)}
 .uc.all b{font-size:.85rem}
 :root[data-theme=dark] .fc .fr{background:radial-gradient(circle at 12% 8%,rgba(41,182,246,.10) 0 86px,transparent 87px),radial-gradient(circle at 92% 96%,transparent 0 44px,rgba(41,182,246,.16) 45px 62px,transparent 63px),linear-gradient(160deg,var(--card) 35%,#16304f)}
 
+/* v3.2 card layout + gold learn */
+.fc>div{display:flex!important;flex-direction:column;align-items:center;justify-content:space-between;padding:16px 20px 18px!important;gap:0!important}
+.fc .ftop{width:100%;display:flex;justify-content:flex-start;min-height:30px}
+.fc .fmid{flex:1;display:grid;align-content:center;justify-items:center;gap:14px;text-align:center;width:100%}
+.fc .fbot{display:grid;justify-items:center;gap:8px;min-height:54px}
+.fc .ar2{font-size:2.5rem;font-weight:800;line-height:1.3;color:#fff;word-break:break-word}
+.fc .en2{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;font-size:1.25rem;font-weight:700;color:rgba(255,255,255,.92)}
+.fc .en2 .pill{font-family:Cairo,sans-serif}
+.fc .bk .ut{font-size:.8rem}
+.rate .learn{background:#F9B928;color:#3b2a00;border-color:#F9B928}
+:root[data-theme=dark] .rate .learn{background:#F9B928;color:#3b2a00}
+.pill.gold{border:0;background:#F9B928;color:#3b2a00;font-weight:800;padding:5px 12px;border-radius:999px;display:inline-flex;gap:5px;align-items:center}
+
+/* v3.2 home */
+.prog{display:grid;gap:14px}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ptitle{display:flex;align-items:center;gap:6px;font-size:1.08rem}
+.psub{color:var(--mut);font-size:.82rem;margin-top:2px}
+.rgs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.rg{display:grid;justify-items:center;gap:8px;background:none;border:0;padding:4px 0}
+.rl{display:flex;align-items:center;gap:4px;font-weight:800;font-size:.85rem}
+.revbtn{position:relative;display:grid;justify-items:center;gap:2px;border:0;background:var(--soft);border-radius:16px;padding:8px 12px;min-width:62px;flex:none}
+.revbtn small{font-size:.72rem;font-weight:800;color:var(--mut)}
+.revbtn b{position:absolute;top:-6px;inset-inline-start:-6px;min-width:22px;height:22px;border-radius:11px;background:#e53935;color:#fff;font-size:.75rem;display:grid;place-items:center;padding:0 5px}
+body.wide .rgs .ring{width:96px!important;height:96px!important}body.wide .rgs .ring i{width:76px!important;height:76px!important;font-size:1.2rem!important}
+
 </style>
 </head>
 <body></body>
@@ -621,8 +647,8 @@ function cardsHtml() {
   }
   const v = WS.deck[WS.i], pos = v.p ? `<span class="pill pw">${esc(v.p)}</span>` : "";
   return chips + `<div class="flip"><div class="fc ${WS.flip ? "f" : ""}" data-act="wflip" id="fcard">
-      <div class="fr">${unitTag(v.u)}<div class="big en">${esc(v.w)}</div>${spkBtn(v.w)}<div class="hint">اضغط لقلب الكارت</div></div>
-      <div class="bk">${unitTag(v.u)}<div class="big en" style="font-size:1.7rem">${esc(v.w)}</div><div class="ar">${esc(v.a)}</div>${pos}${spkBtn(v.w)}</div></div></div>
+      <div class="fr"><div class="ftop">${unitTag(v.u)}</div><div class="fmid"><div class="big en">${esc(v.w)}</div></div><div class="fbot">${spkBtn(v.w)}<div class="hint">اضغط لقلب الكارت</div></div></div>
+      <div class="bk"><div class="ftop">${unitTag(v.u)}</div><div class="fmid"><div class="ar2">${esc(v.a)}</div><div class="en2"><span class="en">${esc(v.w)}</span>${pos}</div></div><div class="fbot">${spkBtn(v.w)}</div></div></div></div>
     <div class="bar"><i style="width:${pct(WS.i, WS.deck.length)}%;background:${COL.w}"></i></div>
     <div class="rate"><button class="know tap" data-act="wrate" data-v="k">${I("check", "#fff", 20)} أعرف</button><button class="learn tap" data-act="wrate" data-v="l">${I("rotate", COL.w, 20)} أتعلم</button></div>
     <div class="hint">اقلب الكارت الأول، وبعدها اسحب يمين «أعرف» أو شمال «أتعلم»</div>`;
@@ -655,12 +681,13 @@ function mineHtml() {
   const chips = `<div class="sec" style="font-size:.9rem;color:var(--mut)">الوحدة</div>` + unitChips(WS.units, "wunit", COL.w, true, 3, "Unit ");
   const tabs = `<div class="seg"><button class="${WS.mine === "learn" ? "on" : ""}" data-act="wmine" data-k="learn" style="${WS.mine === "learn" ? "color:" + COL.w : ""}">أتعلم</button><button class="${WS.mine === "know" ? "on" : ""}" data-act="wmine" data-k="know" style="${WS.mine === "know" ? "color:" + COL.w : ""}">أعرف</button></div>`;
   if (!list.length) return chips + tabs + `<div class="c note"><b>مفيش كلمات هنا لسه</b>${WS.mine === "learn" ? "الكلمات اللي بتختارها «أتعلم» هتظهر هنا." : "الكلمات اللي بتعرفها هتظهر هنا."}</div>`;
-  const rows = list.map(v => `<div class="row"><button class="spk" style="width:38px;height:38px" data-act="speak" data-w="${esc(v.w)}">${I("volume", "currentColor", 18)}</button><div class="grow"><div class="w en">${esc(v.w)}</div><small>${esc(v.a)}${v.p ? " · " + esc(v.p) : ""}</small></div>${unitTag(v.u)}<button class="pill tap" style="border:0;background:${WS.mine === "learn" ? LIGHT.w : "var(--soft)"};color:${COL.w}" data-act="wmove" data-k="${esc(v.k)}">${WS.mine === "learn" ? "أعرف" : "أتعلم"}</button></div>`).join("");
+  const rows = list.map(v => `<div class="row"><button class="spk" style="width:38px;height:38px" data-act="speak" data-w="${esc(v.w)}">${I("volume", "currentColor", 18)}</button><div class="grow"><div class="w en">${esc(v.w)}</div><small>${esc(v.a)}${v.p ? " · " + esc(v.p) : ""}</small></div>${unitTag(v.u)}${WS.mine === "learn" ? "" : `<button class="pill tap gold" data-act="wmove" data-k="${esc(v.k)}">${I("rotate", "currentColor", 16)} أتعلم</button>`}</div>`).join("");
   const btn = WS.mine === "learn" ? `<button class="btn" style="background:${COL.w}" data-act="wquizMine">${I("target", "#fff", 20)} اختبر نفسك على دول</button>` : "";
-  return chips + tabs + btn + `<div class="lst">${rows}</div>`;
+  const note = WS.mine === "learn" ? `<p class="hint">${I("bulb", "#f2b01e", 16)} الكلمة بتخرج من هنا لما تحلها صح في الاختبار.</p>` : "";
+  return chips + tabs + btn + note + `<div class="lst">${rows}</div>`;
 }
 A.wmine = t => { WS.mine = t.dataset.k; render(); };
-A.wmove = t => { const k = t.dataset.k; ST.w[k] = (WS.mine === "learn" ? "k" : "l") + base36(); saveState(); render(); };
+A.wmove = t => { ST.w[t.dataset.k] = "l" + base36(); saveState(); render(); };
 A.wquizMine = () => { WS.seg = "quiz"; WS.setup.src = "mine"; QZ = null; render(); };
 
 /* ----- اختبار ----- */
@@ -754,6 +781,7 @@ A.qpick = t => {
   if (q.kind === "g") {
     if (ok) ST.gc[it.item.n] = 1; else { ST.gm[it.item.t] = (ST.gm[it.item.t] || 0) + 1; ST.gw[it.item.n] = 1; }
   } else if (!ok) ST.w[it.item.k] = "l" + base36();
+  else if (wst(it.item) === "l") { ST.w[it.item.k] = "k" + base36(); q.promoted = (q.promoted || 0) + 1; }
   saveState(); render();
   const w = $(".why"); if (w && !ok) w.scrollIntoView({ block: "nearest", behavior: "smooth" });
 };
@@ -766,6 +794,7 @@ function finishQuiz() {
   const q = QZ, ok = q.res.filter(r => r.ok).length;
   if (pct(ok, q.list.length) >= 80) setTimeout(confetti, 200);
   if (q.kind === "g" && q.rule) autoDone("rule", { t: q.rule });
+  if (q.kind === "v" && q.promoted) setTimeout(() => toast(`${q.promoted} كلمة خرجت من «أتعلم» وبقت «أعرف»`), 600);
 }
 A.qexit = () => { QZ = null; focusOn(false); render(); };
 
@@ -792,7 +821,7 @@ VIEWS.grammar = function () {
   if (QZ && QZ.kind === "g") return quizHtml();
   if (GS.rule) return ruleDetail();
   if (GS.seg === "rule") GS.seg = "unit";
-  const head = `<div class="sec" style="color:${COL.g}">القواعد</div>` + segHtml(GS.seg, [["unit", "الوحدات"], ["rev", "مراجعتي"]], "gseg");
+  const head = `<div class="sec" style="color:${COL.g}">القواعد</div>` + segHtml(GS.seg, [["unit", "اختبر نفسك"], ["rev", "أخطائي"]], "gseg");
   if (GS.seg === "unit") return head + unitSetup();
   return head + reviewHtml();
 };
@@ -987,20 +1016,18 @@ function todayTasks() {
   const d = ST.plan.days.find(x => x.date === today()); return d ? d.tasks : [];
 }
 VIEWS.home = function () {
-  const p = progress(), tasks = todayTasks();
-  const ring = `<div class="c" style="display:flex;gap:16px;align-items:center"><div class="ring" style="width:96px;height:96px;background:conic-gradient(var(--bl) ${p.all * 3.6}deg,var(--soft) 0)"><i style="width:74px;height:74px;font-size:1.3rem">${p.all}%</i></div><div><b style="font-size:1.1rem">${I("trophy", "#f2b01e", 20)} تقدّمك في المنهج</b><div style="color:var(--mut);font-size:.88rem">كمّل كل يوم شوية وهتوصل.</div></div></div>`;
-  const sk = `<div class="sk">${skillCards(p).map(([k, ic, t, d, c, l, v]) => `<button class="k tap" data-act="tab" data-t="${k}"><span class="tile" style="background:${l}">${I(ic, c, 26)}</span><h3>${t}</h3><p>${d}</p><div class="bar"><i style="width:${v}%;background:${c}"></i></div><div class="go"><b style="color:${c}">${v}%</b><span class="arrow" style="background:${c}">${I("arrow-left", "#fff", 18)}</span></div></button>`).join("")}</div>`;
+  const p = progress(), tasks = todayTasks(), rs = reviewList();
+  const rings = skillCards(p).map(([k, ic, t, d, c, l, v]) => `<button class="rg tap" data-act="tab" data-t="${k}"><div class="ring" style="width:78px;height:78px;background:conic-gradient(${c} ${v * 3.6}deg,${l} 0)"><i style="width:60px;height:60px;font-size:1.02rem;color:${c}">${v}%</i></div><span class="rl">${I(ic, c, 18)} ${t}</span></button>`).join("");
+  const rev = `<button class="revbtn tap" data-act="gotoRev" title="أخطائي">${I("alert-triangle", rs.length ? "#e53935" : "#9aa6bb", 22)}${rs.length ? `<b>${rs.length}</b>` : ""}<small>أخطائي</small></button>`;
+  const head = `<div class="c prog"><div class="ph"><div><b class="ptitle">${I("trophy", "#f2b01e", 20)} تقدمك في المنهج</b><div class="psub">الإجمالي ${p.all}% · اضغط على أي مهارة تكمّل فيها</div></div>${rev}</div><div class="rgs">${rings}</div></div>`;
   let tk;
   if (tasks) {
-    const done = tasks.filter(x => x.done).length;
-    tk = `<div class="c" style="display:grid;gap:10px;align-content:start"><div class="sec" style="margin:0"><span>${I("calendar-event", COL.w, 20)} خطة المنهج · مهام النهاردة</span><small>${done}/${tasks.length}</small></div>${tasks.length ? tasks.map(taskHtml).join("") : `<div class="hint">مفيش مهام النهاردة، خطتك خلصت أو لسه هتبدأ.</div>`}<button class="btn sm ghost" data-act="plan">فتح الخطة</button></div>`;
+    const open = tasks.filter(x => !x.done), shown = (open.length ? open : tasks).slice(0, 2), done = tasks.filter(x => x.done).length;
+    tk = `<div class="c" style="display:grid;gap:10px"><div class="sec" style="margin:0"><span>${I("calendar-event", COL.w, 20)} مهام النهاردة</span><small>${done}/${tasks.length}</small></div>${tasks.length ? shown.map(taskHtml).join("") : `<div class="hint">مفيش مهام النهاردة.</div>`}<button class="btn sm ghost" data-act="plan">${I("list-details", "currentColor", 18)} المزيد من الخطة</button></div>`;
   } else {
-    tk = `<div class="c note" style="display:grid;gap:10px;align-content:start;justify-items:center"><span class="tile big" style="background:${LIGHT.w}">${I("calendar-event", COL.w, 30)}</span><b>خطة المنهج</b><span style="color:var(--mut);font-size:.88rem">اختار وحداتك وعدد الأيام، وهنوزّع لك مهام كل يوم.</span><button class="btn" style="background:var(--bl)" data-act="plan">اعمل خطتك</button></div>`;
+    tk = `<div class="c note" style="display:grid;gap:10px;justify-items:center"><span class="tile big" style="background:${LIGHT.w}">${I("calendar-event", COL.w, 30)}</span><b>خطة المنهج</b><span style="color:var(--mut);font-size:.88rem">اختار وحداتك وعدد الأيام، وهنوزّع لك مهام كل يوم.</span><button class="btn" style="background:var(--bl)" data-act="plan">اعمل خطتك</button></div>`;
   }
-  const rs = reviewList().slice(0, 3);
-  const rv = rs.length ? `<div class="c" style="display:grid;gap:10px;align-content:start"><div class="sec" style="margin:0"><span>${I("alert-triangle", "#e53935", 20)} قواعد محتاجة مراجعة</span><small data-act="gotoRev" style="cursor:pointer">الكل</small></div>${rs.map(t => `<div style="display:grid;gap:4px"><div style="display:flex;justify-content:space-between"><b class="en" style="font-size:.92rem">${esc(ruleTitle(t))}</b><small style="color:var(--bad);font-weight:800">${ST.gm[t]}</small></div><div class="bar"><i style="width:${pct(ST.gm[t], ST.gm[rs[0]])}%;background:var(--bad)"></i></div></div>`).join("")}<button class="btn sm ghost" data-act="gotoRev">راجع أخطاءك</button></div>`
-    : `<div class="c note" style="display:grid;gap:10px;align-content:start;justify-items:center"><span class="tile big" style="background:${LIGHT.g}">${I("checks", COL.g, 30)}</span><b>مراجعة القواعد</b><span style="color:var(--mut);font-size:.88rem">أي قاعدة هتغلط فيها هتظهر هنا عشان تراجعها.</span></div>`;
-  return ring + `<div class="grid2">${tk}${rv}</div><div class="sec">${I("books", "currentColor", 20)} المهارات</div>` + sk;
+  return head + tk;
 };
 A.cont = () => {
   const p = ST.pos;
