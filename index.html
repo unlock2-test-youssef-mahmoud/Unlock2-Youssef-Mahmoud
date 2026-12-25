@@ -324,10 +324,12 @@ body.wide .rgs .ring{width:96px!important;height:96px!important}body.wide .rgs .
 
 .flip.cin{animation:cin .38s cubic-bezier(.2,.8,.3,1) backwards}@keyframes cin{from{opacity:0;transform:translateY(26px) scale(.94)}to{opacity:1;transform:none}}
 
-#wtip{position:fixed;left:12px;right:12px;bottom:104px;z-index:60;background:var(--card);border-radius:20px;box-shadow:0 10px 34px rgba(22,35,59,.28);padding:12px 14px;display:flex;align-items:center;gap:12px;direction:ltr;animation:fd .2s both}
-#wtip .tm{flex:1;display:grid;gap:2px;min-width:0}#wtip .tm b{font-size:1.15rem}#wtip .tm span{direction:rtl;text-align:left;font-weight:800;font-size:1.05rem;color:var(--bl)}
-#wtip .tx{border:0;background:var(--soft);color:var(--mut);width:34px;height:34px;border-radius:50%;display:grid;place-items:center}
-body.wide #wtip{left:auto;right:24px;width:380px}
+#wtip{position:absolute;z-index:60;background:var(--card);color:var(--tx);border-radius:16px;box-shadow:0 8px 26px rgba(22,35,59,.28);padding:6px 8px 6px 6px;display:flex;align-items:center;gap:8px;direction:ltr;max-width:min(300px,calc(100vw - 16px));animation:tipin .16s ease-out both}
+#wtip .spk{width:38px;height:38px;flex:none}
+#wtip .ar{direction:rtl;font-weight:800;font-size:1.1rem;color:var(--bl);padding:0 6px;line-height:1.35}
+#wtip:after{content:"";position:absolute;bottom:-7px;left:var(--ax,50%);width:14px;height:14px;background:var(--card);transform:translateX(-50%) rotate(45deg);border-radius:3px;box-shadow:3px 3px 6px rgba(22,35,59,.12)}
+#wtip.below:after{bottom:auto;top:-7px;box-shadow:-3px -3px 6px rgba(22,35,59,.1)}
+@keyframes tipin{from{opacity:0;transform:translateY(4px) scale(.96)}to{opacity:1;transform:none}}
 .pr{cursor:pointer}
 .li .grow{text-align:center}.li .grow small{display:flex;justify-content:center;align-items:center;gap:6px}
 
@@ -1107,22 +1109,34 @@ function wordAt(x, y) {
   while (a > 0 && re.test(t[a - 1])) a--;
   while (b < t.length && re.test(t[b])) b++;
   const w = t.slice(a, b).replace(/^['’]+|['’]+$/g, "");
-  return w || null;
+  if (!w) return null;
+  const rg = document.createRange(); rg.setStart(r.startContainer, a); rg.setEnd(r.startContainer, b);
+  return { w, rect: rg.getBoundingClientRect() };
 }
 function hideTip() { const t = $("#wtip"); if (t) t.remove(); }
 document.addEventListener("click", e => {
   const pr = e.target.closest && e.target.closest(".pr");
   if (!pr || !RQ) { if (!(e.target.closest && e.target.closest("#wtip"))) hideTip(); return; }
-  const w = wordAt(e.clientX, e.clientY); hideTip();
-  if (!w || /^\d/.test(w)) return;
+  const hit = wordAt(e.clientX, e.clientY); hideTip();
+  if (!hit || /^\d/.test(hit.w)) return;
+  const w = hit.w, rect = hit.rect;
   const tip = document.createElement("div"); tip.id = "wtip"; tip.dataset.w = w;
-  const paint = (ar, ld) => { tip.innerHTML = `<button class="spk" data-act="speak" data-w="${esc(w)}">${I("volume", "currentColor", 20)}</button><div class="tm"><b class="en">${esc(w)}</b><span>${ld ? "جاري الترجمة…" : ar ? esc(ar) : "مش لاقي ترجمة، جرّب تاني"}</span></div><button class="tx" data-act="tipx">${I("x", "currentColor", 18)}</button>`; };
+  const place = () => {
+    const tw = tip.offsetWidth, th = tip.offsetHeight, cx = rect.left + rect.width / 2 + scrollX;
+    const left = Math.max(scrollX + 8, Math.min(cx - tw / 2, scrollX + innerWidth - tw - 8));
+    const above = rect.top - th - 14 > 70;
+    tip.classList.toggle("below", !above);
+    tip.style.left = left + "px"; tip.style.top = (above ? rect.top + scrollY - th - 12 : rect.bottom + scrollY + 12) + "px";
+    tip.style.setProperty("--ax", Math.max(14, Math.min(cx - left, tw - 14)) + "px");
+  };
+  const paint = (ar, ld) => { tip.innerHTML = `<button class="spk" data-act="speak" data-w="${esc(w)}">${I("volume", "currentColor", 20)}</button><span class="ar">${ld ? "…" : ar ? esc(ar) : "مش لاقي ترجمة"}</span>`; if (tip.isConnected) place(); };
+  const show = () => { document.body.appendChild(tip); place(); };
   const local = glLookup(w);
-  if (local) { paint(local); document.body.appendChild(tip); return; }
+  if (local) { paint(local); show(); return; }
   const key = w.toLowerCase(), cache = trCache();
-  if (cache[key]) { paint(cache[key]); document.body.appendChild(tip); return; }
-  paint("", true); document.body.appendChild(tip);
-  fetchTr(key).then(ar => { if (ar) { cache[key] = ar; try { LS.set("u2.tr", JSON.stringify(cache)); } catch (e) { } } if (tip.isConnected && tip.dataset.w === w) paint(ar || (navigator.onLine ? "" : "محتاج نت عشان الترجمة")); }).catch(() => { if (tip.isConnected) paint(navigator.onLine ? "" : "محتاج نت عشان الترجمة"); });
+  if (cache[key]) { paint(cache[key]); show(); return; }
+  paint("", true); show();
+  fetchTr(key).then(ar => { if (ar) { cache[key] = ar; try { LS.set("u2.tr", JSON.stringify(cache)); } catch (e) { } } if (tip.isConnected && tip.dataset.w === w) paint(ar || (navigator.onLine ? "" : "محتاج نت للترجمة")); }).catch(() => { if (tip.isConnected) paint(navigator.onLine ? "" : "محتاج نت للترجمة"); });
 });
 function trCache() { try { return JSON.parse(LS.get("u2.tr") || "{}"); } catch (e) { return {}; } }
 async function fetchTr(w) {
