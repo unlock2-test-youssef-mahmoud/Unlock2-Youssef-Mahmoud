@@ -508,6 +508,15 @@ function speak(w) {
   }
   try { clip = new Audio("data:audio/mpeg;base64," + b64); const pr = clip.play(); if (pr && pr.catch) pr.catch(say); } catch (e) { say(); }
 }
+/* random option order; the right answer never lands where it was last time */
+const LASTPOS = {};
+function permOrder(n, c, key) {
+  const idx = [...Array(n).keys()]; let ord, tries = 0;
+  do { ord = shuffle(idx); tries++; } while (n >= 3 && key != null && LASTPOS[key] === ord.indexOf(c) && tries < 30);
+  if (key != null) LASTPOS[key] = ord.indexOf(c);
+  return ord;
+}
+const isTF = o => o.length === 2 && /^true$/i.test(String(o[0]).trim()) && /^false$/i.test(String(o[1]).trim());
 const spkBtn = w => `<button type="button" class="spk" data-act="speak" data-w="${esc(w)}" aria-label="نطق الكلمة">${I("volume", "currentColor", 22)}</button>`;
 
 /* ---------- shell ---------- */
@@ -807,7 +816,8 @@ function vocabQ(item) {
     if (strict && overlaps(mine, sig(v.a))) continue;
     seen.add(v.a); ds.push(v.a);
   }
-  return { item, opts: shuffle([{ t: item.a, ok: true }, ...ds.map(t => ({ t, ok: false }))]) };
+  const base = [{ t: item.a, ok: true }, ...ds.map(t => ({ t, ok: false }))];
+  return { item, opts: permOrder(base.length, 0, "v" + item.k).map(i => base[i]) };
 }
 A.wstart = () => {
   const s = WS.setup;
@@ -823,7 +833,10 @@ const GS = { seg: "unit", unit: null, rule: null, uq: { unit: null, size: 10 } }
 const qcol = () => QZ.kind === "v" ? COL.w : COL.g;
 const vlink = (key, label) => { const v = vidOf(key); return v ? `<a class="vbtn" href="${esc(v.url)}" target="_blank" rel="noopener">${I("player-play", "currentColor", 16)} ${label || "الشرح"}</a>` : ""; };
 
-function gQuestion(g) { return { item: g, opts: g.o.map((t, i) => ({ t, ok: i === g.c })) }; }
+function gQuestion(g) {
+  const ord = isTF(g.o) ? g.o.map((_, i) => i) : permOrder(g.o.length, g.c, "g" + g.n);
+  return { item: g, opts: ord.map(i => ({ t: g.o[i], ok: i === g.c })) };
+}
 function startGrammarQuiz(list, back) {
   if (!list.length) { toast("مفيش أسئلة هنا"); return; }
   QZ = { kind: "g", list: list.map(gQuestion), i: 0, picked: null, res: [], done: false, back: back || "rule" };
@@ -990,6 +1003,13 @@ function passageHtml(item, numbered) {
 const qh = s => esc(s).replace(/\[\[(.+?)\]\]/g, "<u>$1</u>");
 const rlHead = k => `<div class="sec" style="color:${rlCol(k)}">${k === "r" ? "القراءة" : "الاستماع"}</div>`;
 
+function shuffledItem(item) {
+  return Object.assign({}, item, { qs: (item.qs || []).map((q, qi) => {
+    if (isTF(q.o)) return q;
+    const ord = permOrder(q.o.length, q.c, item.id + ":" + qi);
+    return Object.assign({}, q, { o: ord.map(i => q.o[i]), c: ord.indexOf(q.c) });
+  }) });
+}
 function rlView(k) {
   if (RQ && RQ.kind === k) return rlItem(k);
   const list = rlList(k);
@@ -1006,7 +1026,7 @@ VIEWS.listening = () => rlView("l");
 A.rlunit = t => { RF[t.dataset.k].unit = t.dataset.u || null; render(); };
 A.rlopen = t => {
   const k = t.dataset.k, item = rlList(k).find(x => x.id === t.dataset.id); if (!item) return;
-  RQ = { kind: k, item, phase: "read", i: 0, picked: null, res: [] };
+  RQ = { kind: k, item: shuffledItem(item), phase: "read", i: 0, picked: null, res: [] };
   if (k === "l") loadAudio(item);
   const ps = $("#psheet"); if (ps) ps.innerHTML = "";
   setPos({ k, id: item.id }); focusOn(false); render();
@@ -1062,7 +1082,7 @@ function rlItem(k) {
 }
 A.rlback = () => { if (LAUD) LAUD.pause(); RQ = null; focusOn(false); render(); };
 A.rlexit = () => { if (LAUD) LAUD.pause(); RQ = null; focusOn(false); render(); };
-A.rlstart = () => { RQ.phase = "q"; RQ.i = 0; RQ.picked = null; RQ.res = []; focusOn(true); render(); };
+A.rlstart = () => { RQ.item = shuffledItem(RQ.item); RQ.phase = "q"; RQ.i = 0; RQ.picked = null; RQ.res = []; focusOn(true); render(); };
 A.rlpick = t => { const q = RQ; if (q.picked != null) return; const i = +t.dataset.i; q.picked = i; q.res.push(i === q.item.qs[q.i].c); render(); const w = $(".why"); if (w) w.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
 A.rlnext = () => {
   const q = RQ; q.i++; q.picked = null;
