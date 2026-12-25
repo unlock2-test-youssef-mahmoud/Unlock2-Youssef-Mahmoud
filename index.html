@@ -501,7 +501,8 @@ function speak(w) {
   if (!b64) {
     loadWordAudio();
     if (navigator.onLine && w.length < 60) {
-      try { clip = new Audio("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=" + encodeURIComponent(w)); clip.addEventListener("error", say); const pr = clip.play(); if (pr && pr.catch) pr.catch(say); return; } catch (e) { }
+      try { if ("speechSynthesis" in window) { const u0 = new SpeechSynthesisUtterance(" "); u0.volume = 0; speechSynthesis.speak(u0); } } catch (e) { }
+      try { clip = new Audio("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&total=1&idx=0&textlen=" + w.length + "&q=" + encodeURIComponent(w)); clip.addEventListener("error", say); const pr = clip.play(); if (pr && pr.catch) pr.catch(say); return; } catch (e) { }
     }
     say(); return;
   }
