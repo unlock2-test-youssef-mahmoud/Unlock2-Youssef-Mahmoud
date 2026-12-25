@@ -317,6 +317,8 @@ body.wide .rgs .ring{width:96px!important;height:96px!important}body.wide .rgs .
 .fc .bk .stb{color:#fff;background:rgba(255,255,255,.22)}
 .stb.on svg,.wtools .on svg[stroke="#F9B928"]{fill:#F9B928}
 
+.rate button{justify-content:center;text-align:center;font-size:1.3rem!important;padding:20px 10px!important}
+
 </style>
 </head>
 <body></body>
@@ -687,7 +689,7 @@ function cardsHtml() {
       <div class="fr"><div class="ftop">${unitTag(v.u)}${starBtn(v)}</div><div class="fmid"><div class="big en">${esc(v.w)}</div></div><div class="fbot">${spkBtn(v.w)}<div class="hint">اضغط لقلب الكارت</div></div></div>
       <div class="bk"><div class="ftop">${unitTag(v.u)}${starBtn(v)}</div><div class="fmid"><div class="ar2">${esc(v.a)}</div><div class="en2"><span class="en">${esc(v.w)}</span>${pos}</div></div><div class="fbot">${spkBtn(v.w)}</div></div></div></div>
     <div class="bar"><i style="width:${pct(WS.i, WS.deck.length)}%;background:${COL.w}"></i></div>
-    <div class="rate"><button class="know tap" data-act="wrate" data-v="k">${I("check", "#fff", 20)} أعرف</button><button class="learn tap" data-act="wrate" data-v="l">${I("rotate", COL.w, 20)} أتعلم</button></div>
+    <div class="rate"><button class="know tap" data-act="wrate" data-v="k">أعرف</button><button class="learn tap" data-act="wrate" data-v="l">أتعلم</button></div>
     <div class="hint">اقلب الكارت الأول، وبعدها اسحب يمين «أعرف» أو شمال «أتعلم»</div>`;
 }
 A.wseg = t => { WS.seg = t.dataset.k; QZ = null; render(); };
