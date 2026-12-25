@@ -322,7 +322,7 @@ body.wide .rgs .ring{width:96px!important;height:96px!important}body.wide .rgs .
 
 .wallb{border:0;background:var(--soft);color:var(--bl);font-weight:800;display:inline-flex;gap:6px;align-items:center;padding:8px 14px}.wallb.on{background:var(--bl);color:#fff}
 
-.flip.cin{animation:cin .38s cubic-bezier(.2,.8,.3,1) both}@keyframes cin{from{opacity:0;transform:translateY(26px) scale(.94)}to{opacity:1;transform:none}}
+.flip.cin{animation:cin .38s cubic-bezier(.2,.8,.3,1) backwards}@keyframes cin{from{opacity:0;transform:translateY(26px) scale(.94)}to{opacity:1;transform:none}}
 
 </style>
 </head>
@@ -971,6 +971,7 @@ function paras(item) {
 function passageHtml(item, numbered) {
   return paras(item).map((p, i) => `<p class="pr">${numbered ? `<span class="n">[${i + 1}]</span>` : ""}${hlHtml(p.replace(/^\[\d+\]\s*/, ""), item.hl)}</p>`).join("");
 }
+const qh = s => esc(s).replace(/\[\[(.+?)\]\]/g, "<u>$1</u>");
 const rlHead = k => `<div class="sec" style="color:${rlCol(k)}">${k === "r" ? "القراءة" : "الاستماع"}</div>`;
 
 function rlView(k) {
@@ -1038,7 +1039,7 @@ function rlItem(k) {
   if (answered) { const ok = q.picked === qq.c; why = `<div class="why ${ok ? "ok" : "bad"}"><div class="h">${ok ? I("check", "#1a7f37", 22) + " صح!" : I("bulb", "#f2b01e", 22) + ' الإجابة الصح <span class="pill" style="background:var(--card);font-size:.95rem">' + en(qq.o[qq.c]) + "</span>"}</div>${qq.e ? `<p>${arHtml(qq.e)}</p>` : ""}</div>`; }
   const backBtn = k === "r" ? `<button class="btn ghost hide-wide tap" data-act="psheetOpen">${I("book", "currentColor", 20)} الرجوع للقطعة</button>` : "";
   const next = answered ? `<div class="stick"><button class="btn tap" style="background:${col}" data-act="rlnext">${q.i === N - 1 ? "شوف النتيجة" : "التالي"} ${I("arrow-left", "#fff", 20)}</button></div>` : "";
-  const card = `<div class="c"><div class="qtext" style="font-size:1.2rem">${esc(qq.q)}</div></div>`;
+  const card = `<div class="c"><div class="qtext" style="font-size:1.2rem">${qh(qq.q)}</div></div>`;
   const qcol = top + (k === "l" ? playerHtml(true) : "") + card + opts + why + backBtn + next;
   if (k === "r") return `<div class="grid2"><div class="c only-wide" style="max-height:80vh;overflow:auto;position:sticky;top:20px"><h3 class="en" style="margin-top:0;color:${col}">${esc(it.title)}</h3>${passageHtml(it, true)}</div><div style="display:grid;gap:14px">${qcol}</div></div>`;
   return `<div style="display:grid;gap:14px">${qcol}</div>`;
@@ -1059,7 +1060,7 @@ A.rlnext = () => {
 };
 function rlResult(k) {
   const q = RQ, it = q.item, col = rlCol(k), N = it.qs.length, s = q.res.filter(Boolean).length, p = pct(s, N);
-  const review = it.qs.map((qq, i) => `<div class="it" style="display:grid;gap:4px"><div class="qtext" style="font-size:.98rem">${esc(qq.q)}</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${q.res[i] ? I("check", "#1a7f37", 18) + " إجابتك صح:" : I("x", "#cf222e", 18) + " إجابتك غلط، الصح:"} <b class="en" style="font-size:.95rem">${esc(qq.o[qq.c])}</b></div>${qq.e ? `<small style="color:var(--mut);line-height:1.8">${arHtml(qq.e)}</small>` : ""}</div>`).join("");
+  const review = it.qs.map((qq, i) => `<div class="it" style="display:grid;gap:4px"><div class="qtext" style="font-size:.98rem">${qh(qq.q)}</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${q.res[i] ? I("check", "#1a7f37", 18) + " إجابتك صح:" : I("x", "#cf222e", 18) + " إجابتك غلط، الصح:"} <b class="en" style="font-size:.95rem">${esc(qq.o[qq.c])}</b></div>${qq.e ? `<small style="color:var(--mut);line-height:1.8">${arHtml(qq.e)}</small>` : ""}</div>`).join("");
   return `<div class="qtop"><button class="qx" data-act="rlexit">${I("x", "currentColor", 20)}</button><div class="qbar"></div></div>
   <div class="c res"><div class="ring pop" style="background:conic-gradient(${col} ${p * 3.6}deg,var(--soft) 0)"><i>${s}/${N}</i></div><b style="font-size:1.2rem">${p >= 80 ? "ممتاز!" : p >= 50 ? "كويس، كمّل" : "محتاج مراجعة"}</b>
   <div class="wrong-l"><b>مراجعة الإجابات</b>${review}</div></div>
