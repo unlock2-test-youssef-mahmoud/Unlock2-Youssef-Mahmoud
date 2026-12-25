@@ -496,7 +496,13 @@ function speak(w) {
   try { if (clip) { clip.pause(); clip = null; } if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) { }
   const say = () => { try { const u = new SpeechSynthesisUtterance(w); u.lang = "en-US"; u.rate = .9; speechSynthesis.speak(u); } catch (e) { } };
   const b64 = AUD && AUD[slugOf(w)];
-  if (!b64) { loadWordAudio(); say(); return; }
+  if (!b64) {
+    loadWordAudio();
+    if (navigator.onLine && w.length < 60) {
+      try { clip = new Audio("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=" + encodeURIComponent(w)); clip.addEventListener("error", say); const pr = clip.play(); if (pr && pr.catch) pr.catch(say); return; } catch (e) { }
+    }
+    say(); return;
+  }
   try { clip = new Audio("data:audio/mpeg;base64," + b64); const pr = clip.play(); if (pr && pr.catch) pr.catch(say); } catch (e) { say(); }
 }
 const spkBtn = w => `<button type="button" class="spk" data-act="speak" data-w="${esc(w)}" aria-label="نطق الكلمة">${I("volume", "currentColor", 22)}</button>`;
