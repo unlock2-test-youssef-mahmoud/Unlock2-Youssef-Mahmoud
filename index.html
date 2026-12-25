@@ -353,6 +353,11 @@ body.wide .rgs .ring{width:96px!important;height:96px!important}body.wide .rgs .
 :root[data-theme=dark] .ghr{background:linear-gradient(160deg,var(--card) 40%,#3b2020)}
 .hintfab{position:sticky;bottom:18px;justify-self:start;z-index:40;border:0;border-radius:999px;background:#f1e4f6;color:#6a1b82;font-weight:800;padding:12px 18px;display:inline-flex;gap:6px;align-items:center;box-shadow:0 8px 22px rgba(106,27,130,.25)}
 
+.rb{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.rb li{position:relative;padding:10px 38px 10px 12px;background:var(--soft);border-radius:14px;line-height:1.8}
+.rb li:before{content:"";position:absolute;right:14px;top:19px;width:10px;height:10px;border-radius:50%;background:#8E24AA}
+.rb .en{font-weight:700;color:#6a1b82}
+
 </style>
 </head>
 <body></body>
@@ -394,8 +399,9 @@ const EMAIL_RE = /^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const en = (t, cls) => `<bdi class="en${cls ? " " + cls : ""}" dir="ltr" lang="en">${esc(t)}</bdi>`;
-const LAT = /[A-Za-z][A-Za-z0-9'’\-\/]*(?:\s+[A-Za-z0-9][A-Za-z0-9'’\-\/]*)*/g;
-const arHtml = t => { t = String(t == null ? "" : t).replace(/[«»]/g, ""); let o = "", i = 0, m; LAT.lastIndex = 0; while ((m = LAT.exec(t))) { o += esc(t.slice(i, m.index)) + `<bdi class="en" dir="ltr" lang="en">${esc(m[0])}</bdi>`; i = m.index + m[0].length; } return o + esc(t.slice(i)); };
+const LAT = /[-+]?[A-Za-z][A-Za-z0-9'’\-\/.…→+()]*(?:\s+[-+]?[A-Za-z0-9][A-Za-z0-9'’\-\/.…→+()]*)*/g;
+const arHtml = t => { t = String(t == null ? "" : t).replace(/[«»]/g, "").replace(/(^|[\s(،])و(?=[A-Za-z])/g, "$1و "); let o = "", i = 0, m; LAT.lastIndex = 0; while ((m = LAT.exec(t))) { o += esc(t.slice(i, m.index)) + `<bdi class="en" dir="ltr" lang="en">${esc(m[0])}</bdi>`; i = m.index + m[0].length; } return o + esc(t.slice(i)); };
+const ruleBullets = a => `<ul class="rb">${String(a || "").split(/[،؛]\s*/).map(s => s.trim().replace(/\.$/, "")).filter(Boolean).map(s => `<li>${arHtml(s)}</li>`).join("")}</ul>`;
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }, del(k) { try { localStorage.removeItem(k); } catch (e) { } } };
 const I = (n, c, s) => (ICONS[n] || "").replace(/\{S\}/g, s || 22).replace('stroke="currentColor"', `stroke="${c || "currentColor"}"`);
@@ -977,7 +983,7 @@ function ruleDetail() {
   const n = C.g.filter(g => g.t === GS.rule && (!GS.unit || g.u === GS.unit)).length;
   return `<button class="sx" style="justify-self:start" data-act="gback">${I("arrow-left", "currentColor", 16)} القواعد</button>
   <div class="c" style="display:grid;gap:10px"><div>${unitTag(GS.unit)} ${r.r ? `<small style="color:var(--mut)" dir="rtl">${arHtml(r.r)}</small>` : ""}</div>
-  <h2 class="en" style="margin:0;color:${COL.g}">${esc(r.t)}</h2><p style="margin:0;line-height:1.9">${arHtml(r.a)}</p></div>
+  <h2 class="en" style="margin:0;color:${COL.g}">${esc(r.t)}</h2>${ruleBullets(r.a)}</div>
   <div style="display:grid;gap:10px">${vidOf(GS.rule) ? `<a class="btn tap" style="background:#f1e4f6;color:#6a1b82;text-decoration:none" href="${esc(vidOf(GS.rule).url)}" target="_blank" rel="noopener">${I("player-play", "#6a1b82", 20)} شاهد الشرح${vidOf(GS.rule).min ? " · " + esc(vidOf(GS.rule).min) + " د" : ""}</a>` : ""}
   <button class="btn tap" style="background:${COL.g}" data-act="grq">${I("list-check", "#fff", 20)} حل أسئلة القاعدة</button></div>`;
 }
@@ -990,7 +996,7 @@ function unitSetup() {
   const s = GS.uq;
   return `<div class="c gh" style="display:grid;gap:14px"><b>${I("books", COL.g, 20)} اختار الوحدة</b>${unitChips(s.unit, "guq", COL.g, true)}
   <div class="gstart"><div class="chipg c3 szg" style="flex:1">${[10, 20, 30].map(n => `<button class="${s.size === n ? "on" : ""}" style="${s.size === n ? "background:" + COL.g : ""}" data-act="gsize" data-n="${n}">${n}</button>`).join("")}</div>
-  <button class="btn" style="background:${COL.g};flex:1.6" data-act="gustart">${I("list-check", "#fff", 20)} ابدأ الاختبار</button></div><small style="color:var(--mut);text-align:center">عدد الأسئلة ← ${s.size}</small></div>${ruleList(s.unit)}`;
+  <button class="btn" style="background:${COL.g};flex:1.6" data-act="gustart">${I("list-check", "#fff", 20)} ابدأ الاختبار</button></div><small style="color:var(--mut);text-align:center">عدد الأسئلة ← ${s.size}</small></div>${s.unit ? ruleList(s.unit) : ""}`;
 }
 A.guq = t => { GS.uq.unit = t.dataset.u || null; render(); };
 A.gsize = t => { GS.uq.size = +t.dataset.n; render(); };
@@ -1023,7 +1029,7 @@ A.grev = t => {
 
 A.ghint = () => {
   const it = QZ && QZ.list[QZ.i]; if (!it) return; const r = C.tp[it.item.t]; if (!r) return;
-  openSheet(`<div style="display:grid;gap:10px"><div>${I("bulb", "#f2b01e", 22)} <b style="color:${COL.g}">تلميح للقاعدة</b></div><h2 class="en" style="margin:0;color:${COL.g};font-size:1.2rem">${esc(r.t)}</h2><p style="margin:0;line-height:1.9">${arHtml(r.a)}</p>${vidOf(it.item.t) ? `<a class="btn tap" style="background:#f1e4f6;color:#6a1b82;text-decoration:none" href="${esc(vidOf(it.item.t).url)}" target="_blank" rel="noopener">${I("player-play", "#6a1b82", 20)} شوف شرح القاعدة بالفيديو</a>` : ""}<button class="btn" style="background:${COL.g}" data-act="closeAll">تمام، كمّل</button></div>`);
+  openSheet(`<div style="display:grid;gap:10px"><div>${I("bulb", "#f2b01e", 22)} <b style="color:${COL.g}">تلميح للقاعدة</b></div><h2 class="en" style="margin:0;color:${COL.g};font-size:1.2rem">${esc(r.t)}</h2>${ruleBullets(r.a)}${vidOf(it.item.t) ? `<a class="btn tap" style="background:#f1e4f6;color:#6a1b82;text-decoration:none" href="${esc(vidOf(it.item.t).url)}" target="_blank" rel="noopener">${I("player-play", "#6a1b82", 20)} شوف شرح القاعدة بالفيديو</a>` : ""}<button class="btn" style="background:${COL.g}" data-act="closeAll">تمام، كمّل</button></div>`);
 };
 A.closeAll = () => closeAll();
 
