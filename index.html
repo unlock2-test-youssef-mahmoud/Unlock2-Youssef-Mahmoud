@@ -322,6 +322,8 @@ body.wide .rgs .ring{width:96px!important;height:96px!important}body.wide .rgs .
 
 .wallb{border:0;background:var(--soft);color:var(--bl);font-weight:800;display:inline-flex;gap:6px;align-items:center;padding:8px 14px}.wallb.on{background:var(--bl);color:#fff}
 
+.flip.cin{animation:cin .38s cubic-bezier(.2,.8,.3,1) both}@keyframes cin{from{opacity:0;transform:translateY(26px) scale(.94)}to{opacity:1;transform:none}}
+
 </style>
 </head>
 <body></body>
@@ -691,7 +693,7 @@ function cardsHtml() {
     return chips + `<div class="c note"><b>${I("star", "#f2b01e", 34)}<br>خلّصت الكروت</b>اتعلّمت ${WS.deck.length - kn} كلمة محتاجة مراجعة.<br><br><div class="rate"><button class="know" style="background:${COL.w};color:#fff" data-act="wdeck">كرر</button><button class="learn" data-act="wquizMine">اختبر نفسك</button></div></div>`;
   }
   const v = WS.deck[WS.i], pos = v.p ? `<span class="pill pw">${esc(v.p)}</span>` : "";
-  return chips + `<div class="flip"><div class="fc ${WS.flip ? "f" : ""}" data-act="wflip" id="fcard">
+  return chips + `<div class="flip ${WS.enter ? "cin" : ""}"><div class="fc ${WS.flip ? "f" : ""}" data-act="wflip" id="fcard">
       <div class="fr"><div class="ftop">${unitTag(v.u)}${starBtn(v)}</div><div class="fmid"><div class="big en">${esc(v.w)}</div></div><div class="fbot">${spkBtn(v.w)}<div class="hint">اضغط لقلب الكارت</div></div></div>
       <div class="bk"><div class="ftop">${unitTag(v.u)}${starBtn(v)}</div><div class="fmid"><div class="ar2">${esc(v.a)}</div><div class="en2"><span class="en">${esc(v.w)}</span>${pos}</div></div><div class="fbot">${spkBtn(v.w)}</div></div></div></div>
     <div class="bar"><i style="width:${pct(WS.i, WS.deck.length)}%;background:${COL.w}"></i></div>
@@ -704,19 +706,33 @@ A.wdeck = () => { buildDeck(false); render(); };
 A.wdeckAll = () => { buildDeck(true); render(); };
 A.wflip = t => { if (t.target && t.target.closest(".spk,.stb")) return; WS.flip = !WS.flip; WS.seen = true; const c = $("#fcard"); if (c) c.classList.toggle("f", WS.flip); };
 A.wrate = t => {
+  const v = WS.deck[WS.i]; if (!v || WS.busy) return;
+  const el = $("#fcard") && $("#fcard").parentNode;
+  if (el && (WS.seen || WS.flip) && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const dir = t.dataset.v === "k" ? 1 : -1, cur = (el.style.transform.match(/translateX\((-?[\d.]+)px/) || [])[1];
+    WS.busy = true;
+    el.style.transition = "transform .32s cubic-bezier(.4,.1,.7,.4),opacity .32s";
+    el.style.transform = `translateX(${dir * innerWidth}px) rotate(${dir * 14}deg)`;
+    el.style.opacity = "0";
+    setTimeout(() => { WS.busy = false; WS.enter = true; wrateNow(t); }, 300);
+    return;
+  }
+  wrateNow(t);
+};
+function wrateNow(t) {
   const v = WS.deck[WS.i]; if (!v) return;
   if (!WS.seen && !WS.flip) { WS.flip = true; WS.seen = true; const c = $("#fcard"); if (c) c.classList.add("f"); toast("اقلب الكارت الأول وشوف المعنى"); return; }
   wset(v.k, t.dataset.v); saveState(); setPos({ t2: "words" });
-  WS.i++; WS.flip = false; WS.seen = false; render();
-};
+  WS.i++; WS.flip = false; WS.seen = false; render(); WS.enter = false;
+}
 A.speak = t => speak(t.dataset.w);
 
 /* swipe */
 (function () {
   let x0 = null, y0 = 0, el = null, dx = 0;
   document.addEventListener("touchstart", e => { el = e.target.closest("#fcard"); if (!el || !WS.flip || e.touches.length !== 1) { el = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; }, { passive: true });
-  document.addEventListener("touchmove", e => { if (!el) return; dx = e.touches[0].clientX - x0; const dy = e.touches[0].clientY - y0; if (Math.abs(dy) > Math.abs(dx)) return; el.style.transition = "none"; el.style.transform = `translateX(${dx}px) rotateY(180deg) rotate(${dx / 30}deg)`; }, { passive: true });
-  document.addEventListener("touchend", () => { if (!el) return; const d = dx; el.style.transition = ""; el.style.transform = ""; el = null; if (Math.abs(d) > 90) A.wrate({ dataset: { v: d > 0 ? "k" : "l" } }); });
+  document.addEventListener("touchmove", e => { if (!el) return; dx = e.touches[0].clientX - x0; const dy = e.touches[0].clientY - y0; if (Math.abs(dy) > Math.abs(dx)) return; el.parentNode.style.transition = "none"; el.parentNode.style.transform = `translateX(${dx}px) rotate(${dx / 30}deg)`; }, { passive: true });
+  document.addEventListener("touchend", () => { if (!el) return; const d = dx, c = el; el = null; if (Math.abs(d) > 90) A.wrate({ dataset: { v: d > 0 ? "k" : "l" } }); else { const p = c.parentNode; p.style.transition = "transform .25s"; p.style.transform = ""; } });
 })();
 
 /* ----- كلماتي ----- */
