@@ -728,16 +728,17 @@ function mineHtml() {
   const btn = WS.mine === "learn" ? `<button class="btn" style="background:${COL.w}" data-act="wquizMine">${I("target", "#fff", 20)} اختبر نفسك على دول</button>` : "";
   if (!list.length) return chips + tabs + tools + `<div class="c note"><b>مفيش كلمات هنا لسه</b>${empty}</div>`;
   const rows = list.map(v => { const op = WS.all || WS.open[v.k];
-    return `<div class="wc"><div class="wh"><button class="spk" data-act="speak" data-w="${esc(v.w)}">${I("volume", "currentColor", 22)}</button><div class="wm"><div class="wtop"><span class="w en">${esc(v.w)}</span>${v.p ? `<span class="wp">${esc(v.p)}</span>` : ""}</div><div class="wsub">${unitTag(v.u)}</div></div><div class="wa">${WS.mine === "know" ? `<button class="gbtn" data-act="wmove" data-k="${esc(v.k)}" title="أتعلم">${I("rotate", "#3b2a00", 20)}</button>` : ""}${starBtn(v)}<button class="cbtn ${op ? "o" : ""}" data-act="wopen" data-k="${esc(v.k)}">${I("chevron-down", "currentColor", 20)}</button></div></div>${op ? `<div class="wtr">${esc(v.a)}</div>` : ""}</div>`; }).join("");
+    return `<div class="wc" data-ar="${esc(v.a)}"><div class="wh"><button class="spk" data-act="speak" data-w="${esc(v.w)}">${I("volume", "currentColor", 22)}</button><div class="wm"><div class="wtop"><span class="w en">${esc(v.w)}</span>${v.p ? `<span class="wp">${esc(v.p)}</span>` : ""}</div><div class="wsub">${unitTag(v.u)}</div></div><div class="wa">${WS.mine === "know" ? `<button class="gbtn" data-act="wmove" data-k="${esc(v.k)}" title="أتعلم">${I("rotate", "#3b2a00", 20)}</button>` : ""}${starBtn(v)}<button class="cbtn ${op ? "o" : ""}" data-act="wopen" data-k="${esc(v.k)}">${I("chevron-down", "currentColor", 20)}</button></div></div>${op ? `<div class="wtr">${esc(v.a)}</div>` : ""}</div>`; }).join("");
   const note = WS.mine === "learn" ? `<p class="hint">${I("bulb", "#f2b01e", 16)} الكلمة بتخرج من هنا لما تحلها صح في الاختبار.</p>` : "";
   return chips + tabs + tools + btn + note + `<div class="lst">${rows}</div>`;
 }
 A.wmine = t => { WS.mine = t.dataset.k; render(); };
-A.wmove = t => { wset(t.dataset.k, "l"); saveState(); render(); };
-A.wstar = t => { const k = t.dataset.k, c = (ST.w[k] || "l")[0], st = wstar(k); ST.w[k] = c + base36() + (st ? "" : "*"); saveState(); const r = $("#fcard"); if (r) { t.classList.toggle("on", !st); t.innerHTML = I("star", st ? "currentColor" : "#F9B928", 22); } else render(); };
+A.wmove = t => { const y = scrollY; wset(t.dataset.k, "l"); saveState(); render(); scrollTo(0, y); };
+A.wstar = t => { const k = t.dataset.k, c = (ST.w[k] || "l")[0], st = wstar(k); ST.w[k] = c + base36() + (st ? "" : "*"); saveState(); t.classList.toggle("on", !st); t.innerHTML = I("star", st ? "currentColor" : "#F9B928", 22); };
 A.wsort = t => { WS.sort = t.dataset.k; render(); };
-A.wopen = t => { const k = t.dataset.k; WS.open[k] = !(WS.all || WS.open[k]); render(); };
-A.wall = () => { WS.all = !WS.all; WS.open = {}; render(); };
+const wtrSet = (card, on) => { const had = card.querySelector(".wtr"), b = card.querySelector(".cbtn"); if (b) b.classList.toggle("o", on); if (on && !had) { const d = document.createElement("div"); d.className = "wtr"; d.textContent = card.dataset.ar; card.appendChild(d); } else if (!on && had) had.remove(); };
+A.wopen = t => { const card = t.closest(".wc"); WS.open[t.dataset.k] = !card.querySelector(".wtr"); wtrSet(card, WS.open[t.dataset.k]); };
+A.wall = t => { WS.all = !WS.all; WS.open = {}; document.querySelectorAll(".wc").forEach(c => wtrSet(c, WS.all)); if (t) t.textContent = WS.all ? "طي الكل" : "توسيع الكل"; };
 A.wquizMine = () => { WS.seg = "quiz"; WS.setup.src = "mine"; QZ = null; render(); };
 
 /* ----- اختبار ----- */
