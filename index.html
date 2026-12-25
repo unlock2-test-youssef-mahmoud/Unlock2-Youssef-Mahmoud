@@ -333,6 +333,26 @@ body.wide .rgs .ring{width:96px!important;height:96px!important}body.wide .rgs .
 .pr{cursor:pointer}
 .li .grow{text-align:center}.li .grow small{display:flex;justify-content:center;align-items:center;gap:6px}
 
+/* v3.5 grammar */
+.gh{background:linear-gradient(160deg,var(--card) 40%,color-mix(in srgb,#8E24AA 9%,var(--card)))}
+.gstart{display:flex;gap:10px;align-items:stretch}.gstart .szg{margin:0}
+.gr{width:100%;border:0;text-align:start;background:var(--card);border-radius:20px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:var(--sh)}
+.gr .grow{flex:1;min-width:0}.gr h3{margin:0;font-size:.98rem;line-height:1.4}.gr small{color:var(--mut)}
+.gring{width:46px;height:46px}.gring i{width:34px;height:34px;font-size:.72rem;color:#8E24AA}
+.gbad{display:inline-flex;align-items:center;gap:3px;background:#fdecea;color:#c62828;font-weight:800;font-size:.8rem;border-radius:999px;padding:3px 9px}
+.ghr{display:grid;gap:14px;background:linear-gradient(160deg,var(--card) 40%,#fdecea)}
+.ghn{display:flex;align-items:center;gap:14px}.ghn .big{font-size:2.6rem;font-weight:800;color:#c62828;line-height:1}.ghn b{display:block}.ghn small{color:var(--mut)}
+.gv{display:flex;gap:8px;align-items:stretch}
+.gvm{flex:1;min-width:0;border:0;text-align:start;background:var(--card);border-radius:20px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:var(--sh)}
+.gvm .grow{flex:1;min-width:0;display:grid;gap:6px}.gvm h3{margin:0;font-size:.98rem}.gvm small{color:var(--mut);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rk{width:34px;height:34px;border-radius:50%;background:#fdecea;color:#c62828;font-weight:800;display:grid;place-items:center;flex:none}
+.gvb{height:6px;border-radius:4px;background:#f6dcda;overflow:hidden}.gvb i{display:block;height:100%;border-radius:4px;background:#e57373}
+.gcnt{color:#c62828;font-weight:800}
+.gvs{border:0;background:#fdecea;border-radius:20px;width:56px;display:grid;place-items:center;flex:none}
+:root[data-theme=dark] .gbad,:root[data-theme=dark] .rk,:root[data-theme=dark] .gvs{background:#4d2020}
+:root[data-theme=dark] .ghr{background:linear-gradient(160deg,var(--card) 40%,#3b2020)}
+.hintfab{position:sticky;bottom:18px;justify-self:start;z-index:40;border:0;border-radius:999px;background:#f1e4f6;color:#6a1b82;font-weight:800;padding:12px 18px;display:inline-flex;gap:6px;align-items:center;box-shadow:0 8px 22px rgba(106,27,130,.25)}
+
 </style>
 </head>
 <body></body>
@@ -877,7 +897,8 @@ function quizHtml() {
     } else if (!ok) why = `<div class="why bad"><div class="h">${I("bulb", "#f2b01e", 22)} المعنى الصحيح <span class="pill" style="background:var(--card);font-size:.95rem">${esc(right)}</span></div><p>كلمة ${en(it.item.w)} اتضافت لـ«كلماتي — أتعلم».</p></div>`;
   }
   const next = answered ? `<div class="stick"><button class="btn tap" style="background:${col}" data-act="qnext">${q.i === N - 1 ? "شوف النتيجة" : "التالي"} ${I("arrow-left", "#fff", 20)}</button></div>` : "";
-  return top + body + opts + why + next;
+  const fab = q.kind === "g" && C.tp[it.item.t] ? `<button class="hintfab tap" data-act="ghint">${I("bulb", "#6a1b82", 22)} تلميح</button>` : "";
+  return top + body + opts + why + next + fab;
 }
 
 A.qpick = t => {
@@ -933,9 +954,20 @@ VIEWS.grammar = function () {
 };
 A.gseg = t => { GS.seg = t.dataset.k; GS.rule = null; render(); };
 
+function ruleStat(t, u) {
+  const qs = C.g.filter(x => x.t === t && (!u || x.u === u)), ok = qs.filter(x => ST.gc[x.n]).length;
+  return { n: qs.length, ok, p: pct(ok, qs.length) };
+}
+function ruleRow(t, u, opt) {
+  const s = ruleStat(t, u), bad = ST.gm[t] || 0;
+  return `<button class="gr tap" data-act="${opt && opt.act || "gopen"}" data-t="${esc(t)}">
+    <span class="ring gring" style="background:conic-gradient(${COL.g} ${s.p * 3.6}deg,${LIGHT.g} 0)"><i>${s.p}%</i></span>
+    <div class="grow"><h3 class="en">${esc(ruleTitle(t))}</h3><small>${s.n} سؤال${s.ok ? " · حليت " + s.ok : ""}</small></div>
+    ${bad ? `<span class="gbad">${I("alert-triangle", "#c62828", 14)} ${bad}</span>` : ""}${I("chevron-left", "#9aa6bb", 20)}</button>`;
+}
 function ruleList(u) {
-  const rules = rulesOfUnit(u);
-  return `<div class="sec" style="font-size:.95rem">${I("list-details", COL.g, 20)} قواعد Unit ${u}</div><div class="lst">${rules.map(t => `<button class="li tap" data-act="gopen" data-t="${esc(t)}"><span class="t" style="background:${LIGHT.g}">${I("writing", COL.g, 24)}</span><div class="grow"><h3 class="en" style="font-size:.98rem">${esc(ruleTitle(t))}</h3></div>${I("chevron-left", "#9aa6bb", 20)}</button>`).join("")}</div>`;
+  const us = u ? [String(u)] : [...new Set(C.g.map(g => g.u))].sort((a, b) => a - b);
+  return us.map(x => `<div class="sec" style="font-size:.95rem;margin-top:4px">${I("list-details", COL.g, 20)} قواعد Unit ${x}</div><div class="lst">${rulesOfUnit(x).map(t => ruleRow(t, x)).join("")}</div>`).join("");
 }
 A.gunit = t => { GS.unit = t.dataset.u || null; render(); };
 A.gopen = t => { GS.unit = GS.uq.unit; GS.rule = t.dataset.t; setPos({ k: "g", u: GS.unit, rule: GS.rule }); render(); };
@@ -956,9 +988,9 @@ A.grq = () => {
 
 function unitSetup() {
   const s = GS.uq;
-  return `<div class="c" style="display:grid;gap:12px"><b>${I("books", COL.g, 20)} اختار الوحدة</b>${unitChips(s.unit, "guq", COL.g, true)}
-  <b>${I("target", COL.g, 20)} عدد الأسئلة</b><div class="chipg c3 szg">${[10, 20, 30].map(n => `<button class="${s.size === n ? "on" : ""}" style="${s.size === n ? "background:" + COL.g : ""}" data-act="gsize" data-n="${n}">${n}</button>`).join("")}</div>
-  <button class="btn" style="background:${COL.g}" data-act="gustart">${I("list-check", "#fff", 20)} ابدأ الاختبار</button></div>${s.unit ? ruleList(s.unit) : ""}`;
+  return `<div class="c gh" style="display:grid;gap:14px"><b>${I("books", COL.g, 20)} اختار الوحدة</b>${unitChips(s.unit, "guq", COL.g, true)}
+  <div class="gstart"><div class="chipg c3 szg" style="flex:1">${[10, 20, 30].map(n => `<button class="${s.size === n ? "on" : ""}" style="${s.size === n ? "background:" + COL.g : ""}" data-act="gsize" data-n="${n}">${n}</button>`).join("")}</div>
+  <button class="btn" style="background:${COL.g};flex:1.6" data-act="gustart">${I("list-check", "#fff", 20)} ابدأ الاختبار</button></div><small style="color:var(--mut);text-align:center">عدد الأسئلة ← ${s.size}</small></div>${ruleList(s.unit)}`;
 }
 A.guq = t => { GS.uq.unit = t.dataset.u || null; render(); };
 A.gsize = t => { GS.uq.size = +t.dataset.n; render(); };
@@ -970,16 +1002,30 @@ function reviewList() {
 function reviewHtml() {
   const rs = reviewList();
   if (!rs.length) return `<div class="c note"><b>${I("checks", COL.g, 34)}<br>مفيش أخطاء متسجلة</b>أي قاعدة هتغلط فيها هتظهر هنا عشان تراجعها.</div>`;
-  const mx = ST.gm[rs[0]];
-  return `<div class="lst">${rs.map(t => { const us = [...new Set(C.g.filter(g => g.t === t).map(g => g.u))].sort((a, b) => a - b);
-    return `<div class="c" style="display:grid;gap:8px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b class="en" style="font-size:.98rem">${esc(ruleTitle(t))}</b><span>${us.map(unitTag).join(" ")}</span></div>
-    <div class="bar"><i style="width:${pct(ST.gm[t], mx)}%;background:var(--bad)"></i></div><small style="color:var(--mut)">غلطت في القاعدة دي ${ST.gm[t]} ${ST.gm[t] > 10 ? "مرة" : ST.gm[t] === 1 ? "مرة" : ST.gm[t] === 2 ? "مرتين" : "مرات"}</small>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">${vlink(t)}<button class="btn sm" style="background:${COL.g}" data-act="grev" data-t="${esc(t)}">حل أسئلة أخطائي</button></div></div>`; }).join("")}</div>`;
+  const mx = ST.gm[rs[0]], tot = rs.reduce((a, t) => a + ST.gm[t], 0);
+  const hero = `<div class="c ghr"><div class="ghn"><span class="big">${rs.length}</span><div><b>${rs.length === 1 ? "قاعدة" : "قواعد"} محتاجة مراجعة</b><small>إجمالي ${tot} ${tot > 10 ? "غلطة" : tot === 1 ? "غلطة" : tot === 2 ? "غلطتين" : "غلطات"}</small></div></div>
+    <button class="btn" style="background:#c62828" data-act="grevall">${I("target", "#fff", 20)} اختبرني في كل أخطائي</button></div>`;
+  const rows = rs.map((t, i) => { const us = [...new Set(C.g.filter(g => g.t === t).map(g => g.u))].sort((a, b) => a - b), s = ST.gm[t];
+    return `<div class="gv"><button class="gvm tap" data-act="gopenrev" data-t="${esc(t)}"><span class="rk">${i + 1}</span><div class="grow"><h3 class="en">${esc(ruleTitle(t))}</h3><div class="gvb"><i style="width:${Math.max(8, pct(s, mx))}%"></i></div><small>${us.map(unitTag).join(" ")} <span class="gcnt">${s} ${s === 1 ? "غلطة" : s === 2 ? "غلطتين" : "غلطات"}</span></small></div></button>
+    <button class="gvs tap" data-act="grev" data-t="${esc(t)}" aria-label="حل أسئلة القاعدة">${I("list-check", "#c62828", 22)}</button></div>`; }).join("");
+  return hero + `<div class="lst">${rows}</div><p class="hint">اضغط على القاعدة تراجع شرحها، أو على الأيقونة اللي جنبها تحل أسئلتها.</p>`;
 }
+A.gopenrev = t => { GS.unit = null; GS.rule = t.dataset.t; setPos({ k: "g", rule: GS.rule }); render(); };
+A.grevall = () => {
+  const rs = reviewList(); let l = [];
+  rs.forEach(t => { const w = C.g.filter(g => g.t === t && ST.gw[g.n]); l = l.concat(w.length ? w : C.g.filter(g => g.t === t)); });
+  startGrammarQuiz(shuffle(l).slice(0, 20), "rev"); QZ.rule = null;
+};
 A.grev = t => {
   const rule = t.dataset.t; let l = C.g.filter(g => g.t === rule && ST.gw[g.n]); if (!l.length) l = C.g.filter(g => g.t === rule);
   startGrammarQuiz(shuffle(l).slice(0, 15), "rev"); QZ.rule = rule;
 };
+
+A.ghint = () => {
+  const it = QZ && QZ.list[QZ.i]; if (!it) return; const r = C.tp[it.item.t]; if (!r) return;
+  openSheet(`<div style="display:grid;gap:10px"><div>${I("bulb", "#f2b01e", 22)} <b style="color:${COL.g}">تلميح للقاعدة</b></div><h2 class="en" style="margin:0;color:${COL.g};font-size:1.2rem">${esc(r.t)}</h2><p style="margin:0;line-height:1.9">${arHtml(r.a)}</p>${vidOf(it.item.t) ? `<a class="btn tap" style="background:#f1e4f6;color:#6a1b82;text-decoration:none" href="${esc(vidOf(it.item.t).url)}" target="_blank" rel="noopener">${I("player-play", "#6a1b82", 20)} شوف شرح القاعدة بالفيديو</a>` : ""}<button class="btn" style="background:${COL.g}" data-act="closeAll">تمام، كمّل</button></div>`);
+};
+A.closeAll = () => closeAll();
 
 /* ===== reading + listening ===== */
 let RQ = null;                       // open item {kind, item, phase, i, picked, res}
