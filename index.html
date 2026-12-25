@@ -283,6 +283,18 @@ body.wide .chipg.uc3{grid-template-columns:repeat(4,1fr)}
 .revbtn b{position:absolute;top:-6px;inset-inline-start:-6px;min-width:22px;height:22px;border-radius:11px;background:#e53935;color:#fff;font-size:.75rem;display:grid;place-items:center;padding:0 5px}
 body.wide .rgs .ring{width:96px!important;height:96px!important}body.wide .rgs .ring i{width:76px!important;height:76px!important;font-size:1.2rem!important}
 
+/* v3.3 */
+.rule-chip.ok{background:#d4f0dc;color:#1a7f37}.rule-chip.bad{background:#ead7f2;color:#6a1b9a}
+:root[data-theme=dark] .rule-chip.ok{background:#1d4a2c;color:#8fe0a8}:root[data-theme=dark] .rule-chip.bad{background:#3b2150;color:#d9b3ee}
+.ph{align-items:center}.pall{font-size:1.4rem;color:var(--bl)}
+.pbar{height:14px;border-radius:9px;background:var(--soft);overflow:hidden}
+.pbar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#1976D2,#29B6F6 45%,#8E24AA 75%,#00897B);transition:width .8s}
+.rvc{display:grid;gap:10px;cursor:pointer}.rvc .sec small{display:flex;align-items:center;gap:2px;color:var(--bl);font-weight:800}
+.rvtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--soft);border-radius:14px;padding:10px 12px}.rvtop small{width:100%;color:var(--mut)}.rvtop b{font-size:1rem;color:#8E24AA;flex:1}
+.wrow{align-items:center}.wrow .wtop{display:flex;align-items:center;gap:8px}.wrow .wtop .w{font-size:1.15rem}
+.wrow .wbot{display:flex;align-items:center;gap:8px;margin-top:4px;color:var(--mut);font-size:.9rem}
+.wrow .pill.pw{background:var(--soft);color:var(--bl);font-weight:800;font-size:.78rem;padding:2px 10px;border-radius:999px}
+
 </style>
 </head>
 <body></body>
@@ -681,7 +693,7 @@ function mineHtml() {
   const chips = `<div class="sec" style="font-size:.9rem;color:var(--mut)">الوحدة</div>` + unitChips(WS.units, "wunit", COL.w, true, 3, "Unit ");
   const tabs = `<div class="seg"><button class="${WS.mine === "learn" ? "on" : ""}" data-act="wmine" data-k="learn" style="${WS.mine === "learn" ? "color:" + COL.w : ""}">أتعلم</button><button class="${WS.mine === "know" ? "on" : ""}" data-act="wmine" data-k="know" style="${WS.mine === "know" ? "color:" + COL.w : ""}">أعرف</button></div>`;
   if (!list.length) return chips + tabs + `<div class="c note"><b>مفيش كلمات هنا لسه</b>${WS.mine === "learn" ? "الكلمات اللي بتختارها «أتعلم» هتظهر هنا." : "الكلمات اللي بتعرفها هتظهر هنا."}</div>`;
-  const rows = list.map(v => `<div class="row"><button class="spk" style="width:38px;height:38px" data-act="speak" data-w="${esc(v.w)}">${I("volume", "currentColor", 18)}</button><div class="grow"><div class="w en">${esc(v.w)}</div><small>${esc(v.a)}${v.p ? " · " + esc(v.p) : ""}</small></div>${unitTag(v.u)}${WS.mine === "learn" ? "" : `<button class="pill tap gold" data-act="wmove" data-k="${esc(v.k)}">${I("rotate", "currentColor", 16)} أتعلم</button>`}</div>`).join("");
+  const rows = list.map(v => `<div class="row wrow"><div class="grow"><div class="wtop">${unitTag(v.u)}<span class="w en">${esc(v.w)}</span></div><div class="wbot"><span class="war">${esc(v.a)}</span>${v.p ? `<span class="pill pw">${esc(v.p)}</span>` : ""}</div></div>${WS.mine === "learn" ? "" : `<button class="pill tap gold" data-act="wmove" data-k="${esc(v.k)}">${I("rotate", "currentColor", 16)} أتعلم</button>`}<button class="spk" style="width:42px;height:42px" data-act="speak" data-w="${esc(v.w)}">${I("volume", "currentColor", 20)}</button></div>`).join("");
   const btn = WS.mine === "learn" ? `<button class="btn" style="background:${COL.w}" data-act="wquizMine">${I("target", "#fff", 20)} اختبر نفسك على دول</button>` : "";
   const note = WS.mine === "learn" ? `<p class="hint">${I("bulb", "#f2b01e", 16)} الكلمة بتخرج من هنا لما تحلها صح في الاختبار.</p>` : "";
   return chips + tabs + btn + note + `<div class="lst">${rows}</div>`;
@@ -764,7 +776,7 @@ function quizHtml() {
   if (answered) {
     const ok = it.opts[q.picked].ok, right = it.opts.find(o => o.ok).t;
     if (q.kind === "g") {
-      const rule = `<span class="rule-chip">${I("bulb", "#f2b01e", 16)} ${en(ruleTitle(it.item.t))}</span>`;
+      const rule = `<span class="rule-chip ${ok ? "ok" : "bad"}">${I("bulb", "#f2b01e", 16)} ${en(ruleTitle(it.item.t))}</span>`;
       why = ok
         ? `<div class="why ok"><div class="h">${I("check", "#1a7f37", 22)} صح!</div><p>${arHtml(it.item.e || "")}</p>${rule}</div>`
         : `<div class="why bad"><div class="h">${I("bulb", "#f2b01e", 22)} الإجابة الصح <span class="pill" style="background:var(--card);font-size:.95rem">${en(right)}</span></div><p>${arHtml(it.item.e || "")}</p>${rule}</div>`;
@@ -1018,8 +1030,7 @@ function todayTasks() {
 VIEWS.home = function () {
   const p = progress(), tasks = todayTasks(), rs = reviewList();
   const rings = skillCards(p).map(([k, ic, t, d, c, l, v]) => `<button class="rg tap" data-act="tab" data-t="${k}"><div class="ring" style="width:78px;height:78px;background:conic-gradient(${c} ${v * 3.6}deg,${l} 0)"><i style="width:60px;height:60px;font-size:1.02rem;color:${c}">${v}%</i></div><span class="rl">${I(ic, c, 18)} ${t}</span></button>`).join("");
-  const rev = `<button class="revbtn tap" data-act="gotoRev" title="أخطائي">${I("alert-triangle", rs.length ? "#e53935" : "#9aa6bb", 22)}${rs.length ? `<b>${rs.length}</b>` : ""}<small>أخطائي</small></button>`;
-  const head = `<div class="c prog"><div class="ph"><div><b class="ptitle">${I("trophy", "#f2b01e", 20)} تقدمك في المنهج</b><div class="psub">الإجمالي ${p.all}% · اضغط على أي مهارة تكمّل فيها</div></div>${rev}</div><div class="rgs">${rings}</div></div>`;
+  const head = `<div class="c prog"><div class="ph"><b class="ptitle">${I("trophy", "#f2b01e", 20)} تقدمك في المنهج</b><b class="pall">${p.all}%</b></div><div class="pbar"><i style="width:${Math.max(p.all, 2)}%"></i></div><div class="rgs">${rings}</div></div>`;
   let tk;
   if (tasks) {
     const open = tasks.filter(x => !x.done), shown = (open.length ? open : tasks).slice(0, 2), done = tasks.filter(x => x.done).length;
@@ -1027,7 +1038,9 @@ VIEWS.home = function () {
   } else {
     tk = `<div class="c note" style="display:grid;gap:10px;justify-items:center"><span class="tile big" style="background:${LIGHT.w}">${I("calendar-event", COL.w, 30)}</span><b>خطة المنهج</b><span style="color:var(--mut);font-size:.88rem">اختار وحداتك وعدد الأيام، وهنوزّع لك مهام كل يوم.</span><button class="btn" style="background:var(--bl)" data-act="plan">اعمل خطتك</button></div>`;
   }
-  return head + tk;
+  const top = rs[0], mx = rs.length ? ST.gm[top] : 0;
+  const rv = `<div class="c rvc tap" data-act="gotoRev"><div class="sec" style="margin:0"><span>${I("alert-triangle", rs.length ? "#e53935" : "#9aa6bb", 20)} أخطائي</span><small>المزيد ${I("chevron-left", "currentColor", 14)}</small></div>${rs.length ? `<div class="rvtop"><small>أكتر قاعدة فيها أخطاء</small><b class="en">${esc(ruleTitle(top))}</b><span class="pill" style="background:#fdecea;color:#c62828">${mx} ${mx > 2 ? "أخطاء" : mx === 2 ? "خطأين" : "خطأ"}</span></div>` : `<div class="hint">مفيش أخطاء متسجلة لسه، كمّل حل وهتظهر هنا.</div>`}</div>`;
+  return head + tk + rv;
 };
 A.cont = () => {
   const p = ST.pos;
