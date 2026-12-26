@@ -358,6 +358,10 @@ body.wide .rgs .ring{width:96px!important;height:96px!important}body.wide .rgs .
 .rb li:before{content:"";position:absolute;right:14px;top:19px;width:10px;height:10px;border-radius:50%;background:#8E24AA}
 .rb .en{font-weight:700;color:#6a1b82}
 
+.uh{display:flex;align-items:center;gap:12px;margin:18px 0 10px;color:var(--c)}
+.uh::before,.uh::after{content:"";flex:1;height:2px;border-radius:2px;background:color-mix(in srgb,var(--c) 28%,transparent)}
+.uh span{font-family:'Playpen Sans',sans-serif;font-weight:800;font-size:1.05rem;padding:5px 18px;border-radius:999px;background:color-mix(in srgb,var(--c) 12%,var(--card));border:1.5px solid color-mix(in srgb,var(--c) 30%,transparent);direction:ltr}
+
 </style>
 </head>
 <body></body>
@@ -1056,22 +1060,25 @@ const qh = s => esc(s).replace(/\[\[(.+?)\]\]/g, "<u>$1</u>");
 const rlHead = k => `<div class="sec" style="color:${rlCol(k)}">${k === "r" ? "القراءة" : "الاستماع"}</div>`;
 
 function shuffledItem(item) {
-  return Object.assign({}, item, { qs: (item.qs || []).map((q, qi) => {
+  return Object.assign({}, item, { qs: shuffle((item.qs || []).map((q, qi) => {
     if (isTF(q.o)) return q;
     const ord = permOrder(q.o.length, q.c, item.id + ":" + qi);
     return Object.assign({}, q, { o: ord.map(i => q.o[i]), c: ord.indexOf(q.c) });
-  }) });
+  })) });
 }
 function rlView(k) {
   if (RQ && RQ.kind === k) return rlItem(k);
   const list = rlList(k);
   if (!list.length) return rlHead(k) + `<div class="c note"><b>${I(k === "r" ? "book" : "headphones", rlCol(k), 36)}<br>هتتضاف قريبًا</b>${k === "r" ? "قطع القراءة" : "مقاطع الاستماع"} بأسئلتها هتظهر هنا.</div>`;
-  const f = RF[k], us = [...new Set(list.map(x => x.u))].sort((a, b) => a - b);
-  const items = list.filter(x => !f.unit || x.u === f.unit).sort((a, b) => (a.u - b.u) || ((a.n || 0) - (b.n || 0)));
-  const chips = `<div class="chipg">${[null].concat(us).map(u => `<button class="${f.unit === u ? "on" : ""}" style="${f.unit === u ? "background:" + rlCol(k) : ""}" data-act="rlunit" data-k="${k}" data-u="${u || ""}">${u || "الكل"}</button>`).join("")}</div>`;
+  const f = RF[k], us = [...new Set(list.map(x => String(x.u)))].sort((a, b) => a - b), sel = f.unit == null ? null : String(f.unit);
+  const items = list.filter(x => sel == null || String(x.u) === sel).sort((a, b) => (a.u - b.u) || ((a.n || 0) - (b.n || 0)));
+  const col = rlCol(k);
+  const chips = `<div class="chipg uc3"><button class="uc all ${sel === null ? "on" : ""}" style="--c:${col}" data-act="rlunit" data-k="${k}" data-u=""><i>${I("layout-grid", "currentColor", 20)}</i><b>الكل</b></button>${us.map(u => `<button class="uc ${sel === u ? "on" : ""}" style="--c:${col}" data-act="rlunit" data-k="${k}" data-u="${u}"><small>Unit</small><b>${u}</b></button>`).join("")}</div>`;
   const st = rlSt(k);
-  return rlHead(k) + chips + `<div class="lst">${items.map(x => { const d = st[x.id];
-    return `<button class="li tap" data-act="rlopen" data-k="${k}" data-id="${esc(x.id)}"><span class="t" style="background:${LIGHT[k]}">${I(k === "r" ? "book" : "headphones", rlCol(k), 24)}</span><div class="grow"><h3 class="en" style="font-size:1rem">${esc(x.title)}</h3><small>${unitTag(x.u)} ${d ? `<span class="pill" style="background:var(--okbg);color:var(--ok)">${d.s}/${(x.qs || []).length}</span>` : ""}</small></div>${I("chevron-left", "#9aa6bb", 20)}</button>`; }).join("")}</div>`;
+  const row = x => { const d = st[x.id];
+    return `<button class="li tap" data-act="rlopen" data-k="${k}" data-id="${esc(x.id)}"><span class="t" style="background:${LIGHT[k]}">${I(k === "r" ? "book" : "headphones", col, 24)}</span><div class="grow"><h3 class="en" style="font-size:1rem">${esc(x.title)}</h3>${d ? `<small><span class="pill" style="background:var(--okbg);color:var(--ok)">${d.s}/${(x.qs || []).length}</span></small>` : ""}</div>${I("chevron-left", "#9aa6bb", 20)}</button>`; };
+  const groups = us.filter(u => sel == null || u === sel).map(u => `<div class="uh" style="--c:${col}"><span>Unit ${esc(u)}</span></div><div class="lst">${items.filter(x => String(x.u) === u).map(row).join("")}</div>`).join("");
+  return rlHead(k) + chips + groups;
 }
 VIEWS.reading = () => rlView("r");
 VIEWS.listening = () => rlView("l");
