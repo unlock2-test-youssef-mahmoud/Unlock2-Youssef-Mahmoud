@@ -391,6 +391,12 @@ button:focus-visible{outline:2px solid var(--bl);outline-offset:2px}
 @keyframes spn{to{transform:rotate(360deg)}}
 body.wide #view{max-width:none;margin:0 240px 0 0;width:calc(100% - 240px);padding-inline:max(28px,calc((100% - 1000px)/2))}
 
+.task{transition:opacity .35s ease,transform .4s var(--spring),max-height .4s ease,margin .4s ease,padding .4s ease;overflow:hidden}
+.task .cb{transition:background .2s,border-color .2s}
+.task .cb.just{animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
+.task.out{opacity:0;transform:translateX(-36px);max-height:0!important;padding-top:0;padding-bottom:0;margin-bottom:-10px}
+.task.enter{animation:fd .45s var(--spring) both}
+
 </style>
 </head>
 <body></body>
@@ -1289,12 +1295,13 @@ VIEWS.home = function () {
   let tk;
   if (tasks) {
     const open = tasks.filter(x => !x.done), shown = (open.length ? open : tasks).slice(0, 2), done = tasks.filter(x => x.done).length;
-    tk = `<div class="c" style="display:grid;gap:10px"><div class="sec" style="margin:0"><span>${I("calendar-event", COL.w, 20)} مهام النهاردة</span><small>${done}/${tasks.length}</small></div>${tasks.length ? shown.map(taskHtml).join("") : `<div class="hint">مفيش مهام النهاردة.</div>`}<button class="btn sm ghost" data-act="plan">${I("list-details", "currentColor", 18)} المزيد من الخطة</button></div>`;
+    tk = `<div class="c" style="display:grid;gap:10px"><div class="sec" style="margin:0"><span>${I("calendar-event", COL.w, 20)} مهام النهاردة</span><small>${done}/${tasks.length}</small></div>${tasks.length ? shown.map(t => taskHtml(t, !!TK_SEEN && !TK_SEEN.has(t.id))).join("") : `<div class="hint">مفيش مهام النهاردة.</div>`}<button class="btn sm ghost" data-act="plan">${I("list-details", "currentColor", 18)} المزيد من الخطة</button></div>`;
   } else {
     tk = `<div class="c note" style="display:grid;gap:10px;justify-items:center"><span class="tile big" style="background:${LIGHT.w}">${I("calendar-event", COL.w, 30)}</span><b>خطة المنهج</b><span style="color:var(--mut);font-size:.88rem">اختار وحداتك وعدد الأيام، وهنوزّع لك مهام كل يوم.</span><button class="btn" style="background:var(--bl)" data-act="plan">اعمل خطتك</button></div>`;
   }
   const top = rs[0], mx = rs.length ? ST.gm[top] : 0;
   const rv = `<div class="c rvc tap" data-act="gotoRev"><div class="sec" style="margin:0"><span>${I("alert-triangle", rs.length ? "#e53935" : "#9aa6bb", 20)} أخطائي</span><small>المزيد ${I("chevron-left", "currentColor", 14)}</small></div>${rs.length ? `<div class="rvtop"><small>أكتر قاعدة فيها أخطاء</small><b class="en">${esc(ruleTitle(top))}</b><span class="pill" style="background:#fdecea;color:#c62828">${mx} ${mx > 2 ? "أخطاء" : mx === 2 ? "خطأين" : "خطأ"}</span></div>` : `<div class="hint">مفيش أخطاء متسجلة لسه، كمّل حل وهتظهر هنا.</div>`}</div>`;
+  TK_SEEN = null;
   return head + tk + rv;
 };
 A.cont = () => {
@@ -1311,9 +1318,10 @@ A.tab = t => { UI.tab = t.dataset.t; UI.focus = false; render(); };
 /* ---------- plan ---------- */
 const PL = { step: 1, units: new Set(), days: {}, hours: 2 };
 const TCOL = { words: [COL.w, LIGHT.w, "cards"], rule: [COL.g, LIGHT.g, "writing"], reading: [COL.r, LIGHT.r, "book"], listening: [COL.l, LIGHT.l, "headphones"], test: ["#e64a19", "#fde6df", "target"] };
-function taskHtml(t) {
+let TK_SEEN = null;
+function taskHtml(t, enter) {
   const c = TCOL[t.type] || TCOL.words;
-  return `<div class="task ${t.done ? "done" : ""} tap" data-act="taskopen" data-id="${t.id}"><span class="tl" style="background:${c[1]}">${I(c[2], c[0], 22)}</span><div style="min-width:0"><b>${t.type === "rule" ? esc(t.label) : esc(t.label)}</b><small>${t.late ? "متأخرة · " : ""}${t.min} دقيقة</small></div><span class="cb ${t.done ? "on" : ""}" data-act="taskdone" data-id="${t.id}">${t.done ? I("check", "#fff", 16) : ""}</span></div>`;
+  return `<div class="task ${t.done ? "done" : ""} ${enter ? "enter" : ""} tap" data-act="taskopen" data-id="${t.id}"><span class="tl" style="background:${c[1]}">${I(c[2], c[0], 22)}</span><div style="min-width:0"><b>${t.type === "rule" ? esc(t.label) : esc(t.label)}</b><small>${t.late ? "متأخرة · " : ""}${t.min} دقيقة</small></div><span class="cb ${t.done ? "on" : ""}" data-act="taskdone" data-id="${t.id}">${t.done ? I("check", "#fff", 16) : ""}</span></div>`;
 }
 const dayName = ds => { try { return new Date(ds + "T12:00:00").toLocaleDateString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "numeric" }); } catch (e) { return ds; } };
 function genPlan() {
@@ -1375,7 +1383,19 @@ A.plhours = t => { PL.hours = +t.dataset.h; render(); };
 A.plmake = () => { ST.plan = genPlan(); PL.step = 0; saveState(); render(); };
 A.plreset = () => { if (confirm("تمسح الخطة الحالية وتعمل واحدة جديدة؟")) { ST.plan = null; PL.step = 1; PL.units = new Set(); saveState(); render(); } };
 function findTask(id) { if (!ST.plan) return null; for (const d of ST.plan.days) for (const t of d.tasks) if (t.id === id) return t; return null; }
-A.taskdone = (t, e) => { e.stopPropagation(); const k = findTask(t.dataset.id); if (!k) return; k.done = !k.done; ST.plan.ts = Date.now(); saveState(); render(); };
+A.taskdone = (t, e) => {
+  e.stopPropagation(); const k = findTask(t.dataset.id); if (!k) return;
+  k.done = !k.done; ST.plan.ts = Date.now(); saveState();
+  const row = t.closest(".task"), home = UI.tab === "home";
+  if (!row) { render(); return; }
+  row.classList.toggle("done", k.done); t.classList.toggle("on", k.done); t.classList.toggle("just", k.done);
+  t.innerHTML = k.done ? I("check", "#fff", 16) : "";
+  if (!(home && k.done)) { setTimeout(render, 250); return; }
+  setTimeout(() => {
+    row.style.maxHeight = row.offsetHeight + "px"; void row.offsetHeight; row.classList.add("out");
+    setTimeout(() => { TK_SEEN = new Set([...document.querySelectorAll("#view .task")].filter(r => !r.classList.contains("out")).map(r => r.dataset.id)); render(); }, 420);
+  }, 700);
+};
 A.taskopen = t => {
   const k = findTask(t.dataset.id); if (!k) return; UI.focus = false;
   if (k.type === "words") { WS.units = k.ref.u; WS.deck = null; WS.seg = "cards"; QZ = null; UI.tab = "words"; }
