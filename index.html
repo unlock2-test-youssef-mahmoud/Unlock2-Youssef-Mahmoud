@@ -1073,8 +1073,7 @@ function gCard(t) {
   const us = [...new Set(C.g.filter(g => g.t === t).map(g => g.u))].sort((a, b) => a - b);
   const dots = [0, 1, 2].map(i => `<span class="dt ${i < k ? "on " + st : ""}"></span>`).join("");
   const note = st === "m" ? "3 من 3 صح ورا بعض" : k ? `${k} من 3 صح ورا بعض` : "لسه ما بدأتش";
-  return `<div class="gv"><button class="gvm gcard tap" data-act="gopenrev" data-t="${esc(t)}"><div class="gtop"><div class="grow"><h3 class="en">${esc(ruleTitle(t))}</h3><small>${cntWord(ST.gm[t])} ${us.map(unitTag).join(" ")}</small></div><span class="stc ${lab[2]}">${lab[0]}</span></div><div class="dots3">${dots}<em>${note}</em></div></button>
-    <button class="gvs tap" data-act="grev" data-t="${esc(t)}" aria-label="حل أسئلة القاعدة">${I("list-check", "#c62828", 22)}</button></div>`;
+  return `<div class="gv"><button class="gvm gcard tap" data-act="gopenrev" data-t="${esc(t)}"><div class="gtop"><div class="grow"><h3 class="en">${esc(ruleTitle(t))}</h3><small>${cntWord(ST.gm[t])} ${us.map(unitTag).join(" ")}</small></div><span class="stc ${lab[2]}">${lab[0]}</span></div><div class="dots3">${dots}<em>${note}</em></div></button></div>`;
 }
 function reviewHtml() {
   const all = reviewAll();
@@ -1086,12 +1085,9 @@ function reviewHtml() {
     : `<div class="c note"><b>${I("trophy", "#1a7f37", 34)}<br>اتقنت كل القواعد اللي غلطت فيها</b>كمّل حل، ولو غلطت في قاعدة هترجع هنا تاني.</div>`;
   const sec = (k, list) => list.length ? `<div class="uh" style="--c:${GST[k][1]}"><span>${GST[k][0]} · ${list.length}</span></div><div class="lst">${list.map(gCard).join("")}</div>` : "";
   const by = k => rs.filter(t => gState(t) === k);
-  const mast = done.length ? (GS.mast
-    ? `<div class="uh" style="--c:${GST.m[1]}"><span>اتقنتها ✓ · ${done.length}</span></div><div class="lst">${done.map(gCard).join("")}</div>`
-    : `<button class="rw fold tap" data-act="gmast"><b>اتقنتها ✓ · ${done.length}</b><span>${I("chevron-down", "#1a7f37", 20)}</span></button>`) : "";
-  return hero + sec("n", by("n")) + sec("i", by("i")) + mast + `<p class="hint">اضغط على القاعدة تراجع شرحها، أو على الأيقونة اللي جنبها تحل أسئلتها. اجاوب ٣ أسئلة صح ورا بعض وتتقن القاعدة.</p>`;
+  const mast = sec("m", done);
+  return hero + sec("n", by("n")) + sec("i", by("i")) + mast + `<p class="hint">اضغط على القاعدة تراجع شرحها. اجاوب ٣ أسئلة صح ورا بعض وتتقن القاعدة.</p>`;
 }
-A.gmast = () => { GS.mast = !GS.mast; render(); };
 A.gopenrev = t => { GS.unit = null; GS.rule = t.dataset.t; setPos({ k: "g", rule: GS.rule }); render(); };
 A.grevall = () => {
   const rs = reviewList(); let l = [];
