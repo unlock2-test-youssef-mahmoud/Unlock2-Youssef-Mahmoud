@@ -397,6 +397,21 @@ body.wide #view{max-width:none;margin:0 240px 0 0;width:calc(100% - 240px);paddi
 .task.out{opacity:0;transform:translateX(-36px);max-height:0!important;padding-top:0;padding-bottom:0;margin-bottom:-10px}
 .task.enter{animation:fd .45s var(--spring) both}
 
+/* mistakes screen */
+.gvm.gcard{display:grid;gap:10px;align-items:stretch}
+.gcard .gtop{display:flex;align-items:center;gap:10px}
+.gcard .gtop .grow{display:grid;gap:4px}
+.stc{font-size:.76rem;font-weight:800;border-radius:99px;padding:3px 10px;white-space:nowrap;flex:none}
+.st-r{background:#fdecea;color:#c62828}.st-o{background:#fff1d6;color:#a35f00}.st-g{background:#e5f6ea;color:#1a7f37}
+.dots3{display:flex;align-items:center;gap:8px}
+.dots3 em{font-style:normal;color:var(--mut);font-size:.82rem;margin-inline-start:6px}
+.dt{width:22px;height:22px;border-radius:50%;border:2px solid #cdd5e3;display:inline-block;transition:background .3s,border-color .3s}
+.dt.on{background:#e57373;border-color:#e57373}.dt.on.i{background:#f2b01e;border-color:#f2b01e}.dt.on.m{background:#1a7f37;border-color:#1a7f37}
+.rw.fold{width:100%;border:0;display:flex;justify-content:space-between;align-items:center;background:#e5f6ea;color:#1a7f37;border-radius:20px;padding:14px;font-weight:800}
+.gvs{background:#fdecea}
+:root[data-theme=dark] .st-r{background:#4d2020;color:#ffb4ac}:root[data-theme=dark] .st-o{background:#4a3410;color:#ffd58a}:root[data-theme=dark] .st-g,:root[data-theme=dark] .rw.fold{background:#10301c;color:#8fe0a8}
+:root[data-theme=dark] .dt{border-color:#3b4a66}
+
 </style>
 </head>
 <body></body>
@@ -951,7 +966,9 @@ A.qpick = t => {
   const i = +t.dataset.i, it = q.list[q.i], ok = it.opts[i].ok;
   q.picked = i; q.res.push({ it, ok });
   if (q.kind === "g") {
-    if (ok) ST.gc[it.item.n] = 1; else { ST.gm[it.item.t] = (ST.gm[it.item.t] || 0) + 1; ST.gw[it.item.n] = 1; }
+    const rt = it.item.t;
+    if (ok) { ST.gc[it.item.n] = 1; ST.gm["+" + rt] = (ST.gm["+" + rt] || 0) + 1; if ((ST.gm[rt] || 0) > 0 && gStreak(rt) === 3) setTimeout(() => { toast("اتقنت قاعدة " + ruleTitle(rt)); confetti(); }, 500); }
+    else { ST.gm[rt] = (ST.gm[rt] || 0) + 1; ST.gw[it.item.n] = 1; ST.gm["!" + rt] = ST.gm["+" + rt] || 0; }
   } else if (!ok) wset(it.item.k, "l");
   else if (wst(it.item) === "l") { wset(it.item.k, "k"); q.promoted = (q.promoted || 0) + 1; }
   saveState(); render();
@@ -1041,20 +1058,40 @@ A.guq = t => { GS.uq.unit = t.dataset.u || null; render(); };
 A.gsize = t => { GS.uq.size = +t.dataset.n; render(); };
 A.gustart = () => { const l = C.g.filter(g => !GS.uq.unit || g.u === GS.uq.unit); setPos({ k: "g" }); startGrammarQuiz(shuffle(l).slice(0, GS.uq.size), "unit"); };
 
+/* mistakes: per rule  gm[t]=wrong count, gm["+"+t]=right answers, gm["!"+t]=right answers at the last mistake  -> streak since last mistake */
+function gStreak(t) { return Math.max(0, (ST.gm["+" + t] || 0) - (ST.gm["!" + t] || 0)); }
+const gState = t => { const k = gStreak(t); return k >= 3 ? "m" : k >= 1 ? "i" : "n"; };
+function reviewAll() { return Object.keys(ST.gm).filter(t => C.tp[t] && ST.gm[t] > 0); }
 function reviewList() {
-  return Object.keys(ST.gm).filter(t => ST.gm[t] > 0 && C.tp[t]).sort((a, b) => ST.gm[b] - ST.gm[a]);
+  const ord = { n: 0, i: 1 };
+  return reviewAll().filter(t => gState(t) !== "m").sort((a, b) => (ord[gState(a)] - ord[gState(b)]) || (ST.gm[b] - ST.gm[a]));
+}
+const GST = { n: ["محتاجة مراجعة", "#c62828", "st-r"], i: ["بتتحسن", "#e8890c", "st-o"], m: ["اتقنتها", "#1a7f37", "st-g"] };
+const cntWord = n => n === 1 ? "غلطة واحدة" : n === 2 ? "غلطتين" : n <= 10 ? n + " غلطات" : n + " غلطة";
+function gCard(t) {
+  const st = gState(t), k = Math.min(3, gStreak(t)), lab = GST[st];
+  const us = [...new Set(C.g.filter(g => g.t === t).map(g => g.u))].sort((a, b) => a - b);
+  const dots = [0, 1, 2].map(i => `<span class="dt ${i < k ? "on " + st : ""}"></span>`).join("");
+  const note = st === "m" ? "3 من 3 صح ورا بعض" : k ? `${k} من 3 صح ورا بعض` : "لسه ما بدأتش";
+  return `<div class="gv"><button class="gvm gcard tap" data-act="gopenrev" data-t="${esc(t)}"><div class="gtop"><div class="grow"><h3 class="en">${esc(ruleTitle(t))}</h3><small>${cntWord(ST.gm[t])} ${us.map(unitTag).join(" ")}</small></div><span class="stc ${lab[2]}">${lab[0]}</span></div><div class="dots3">${dots}<em>${note}</em></div></button>
+    <button class="gvs tap" data-act="grev" data-t="${esc(t)}" aria-label="حل أسئلة القاعدة">${I("list-check", "#c62828", 22)}</button></div>`;
 }
 function reviewHtml() {
-  const rs = reviewList();
-  if (!rs.length) return `<div class="c note"><b>${I("checks", COL.g, 34)}<br>مفيش أخطاء متسجلة</b>أي قاعدة هتغلط فيها هتظهر هنا عشان تراجعها.</div>`;
-  const mx = ST.gm[rs[0]], tot = rs.reduce((a, t) => a + ST.gm[t], 0);
-  const hero = `<div class="c ghr"><div class="ghn"><span class="big">${rs.length}</span><div><b>${rs.length === 1 ? "قاعدة" : "قواعد"} محتاجة مراجعة</b><small>إجمالي ${tot} ${tot > 10 ? "غلطة" : tot === 1 ? "غلطة" : tot === 2 ? "غلطتين" : "غلطات"}</small></div></div>
-    <button class="btn" style="background:#c62828" data-act="grevall">${I("target", "#fff", 20)} اختبرني في كل أخطائي</button></div>`;
-  const rows = rs.map((t, i) => { const us = [...new Set(C.g.filter(g => g.t === t).map(g => g.u))].sort((a, b) => a - b), s = ST.gm[t];
-    return `<div class="gv"><button class="gvm tap" data-act="gopenrev" data-t="${esc(t)}"><span class="rk">${i + 1}</span><div class="grow"><h3 class="en">${esc(ruleTitle(t))}</h3><div class="gvb"><i style="width:${Math.max(8, pct(s, mx))}%"></i></div><small>${us.map(unitTag).join(" ")} <span class="gcnt">${s} ${s === 1 ? "غلطة" : s === 2 ? "غلطتين" : "غلطات"}</span></small></div></button>
-    <button class="gvs tap" data-act="grev" data-t="${esc(t)}" aria-label="حل أسئلة القاعدة">${I("list-check", "#c62828", 22)}</button></div>`; }).join("");
-  return hero + `<div class="lst">${rows}</div><p class="hint">اضغط على القاعدة تراجع شرحها، أو على الأيقونة اللي جنبها تحل أسئلتها.</p>`;
+  const all = reviewAll();
+  if (!all.length) return `<div class="c note"><b>${I("checks", COL.g, 34)}<br>مفيش أخطاء متسجلة</b>أي قاعدة هتغلط فيها هتظهر هنا عشان تراجعها.</div>`;
+  const rs = reviewList(), done = all.filter(t => gState(t) === "m"), tot = all.reduce((a, t) => a + ST.gm[t], 0);
+  const hero = rs.length
+    ? `<div class="c ghr"><div class="ghn"><span class="big">${rs.length}</span><div><b>${rs.length === 1 ? "قاعدة محتاجة" : "قواعد محتاجة"} مراجعة</b><small>إجمالي ${cntWord(tot)}${done.length ? " · اتقنت " + done.length : ""}</small></div></div>
+    <button class="btn" style="background:#c62828" data-act="grevall">${I("target", "#fff", 20)} اختبرني في كل أخطائي</button></div>`
+    : `<div class="c note"><b>${I("trophy", "#1a7f37", 34)}<br>اتقنت كل القواعد اللي غلطت فيها</b>كمّل حل، ولو غلطت في قاعدة هترجع هنا تاني.</div>`;
+  const sec = (k, list) => list.length ? `<div class="uh" style="--c:${GST[k][1]}"><span>${GST[k][0]} · ${list.length}</span></div><div class="lst">${list.map(gCard).join("")}</div>` : "";
+  const by = k => rs.filter(t => gState(t) === k);
+  const mast = done.length ? (GS.mast
+    ? `<div class="uh" style="--c:${GST.m[1]}"><span>اتقنتها ✓ · ${done.length}</span></div><div class="lst">${done.map(gCard).join("")}</div>`
+    : `<button class="rw fold tap" data-act="gmast"><b>اتقنتها ✓ · ${done.length}</b><span>${I("chevron-down", "#1a7f37", 20)}</span></button>`) : "";
+  return hero + sec("n", by("n")) + sec("i", by("i")) + mast + `<p class="hint">اضغط على القاعدة تراجع شرحها، أو على الأيقونة اللي جنبها تحل أسئلتها. اجاوب ٣ أسئلة صح ورا بعض وتتقن القاعدة.</p>`;
 }
+A.gmast = () => { GS.mast = !GS.mast; render(); };
 A.gopenrev = t => { GS.unit = null; GS.rule = t.dataset.t; setPos({ k: "g", rule: GS.rule }); render(); };
 A.grevall = () => {
   const rs = reviewList(); let l = [];
@@ -1300,7 +1337,7 @@ VIEWS.home = function () {
     tk = `<div class="c note" style="display:grid;gap:10px;justify-items:center"><span class="tile big" style="background:${LIGHT.w}">${I("calendar-event", COL.w, 30)}</span><b>خطة المنهج</b><span style="color:var(--mut);font-size:.88rem">اختار وحداتك وعدد الأيام، وهنوزّع لك مهام كل يوم.</span><button class="btn" style="background:var(--bl)" data-act="plan">اعمل خطتك</button></div>`;
   }
   const top = rs[0], mx = rs.length ? ST.gm[top] : 0;
-  const rv = `<div class="c rvc tap" data-act="gotoRev"><div class="sec" style="margin:0"><span>${I("alert-triangle", rs.length ? "#e53935" : "#9aa6bb", 20)} أخطائي</span><small>المزيد ${I("chevron-left", "currentColor", 14)}</small></div>${rs.length ? `<div class="rvtop"><small>أكتر قاعدة فيها أخطاء</small><b class="en">${esc(ruleTitle(top))}</b><span class="pill" style="background:#fdecea;color:#c62828">${mx} ${mx > 2 ? "أخطاء" : mx === 2 ? "خطأين" : "خطأ"}</span></div>` : `<div class="hint">مفيش أخطاء متسجلة لسه، كمّل حل وهتظهر هنا.</div>`}</div>`;
+  const rv = `<div class="c rvc tap" data-act="gotoRev"><div class="sec" style="margin:0"><span>${I("alert-triangle", rs.length ? "#e53935" : "#9aa6bb", 20)} أخطائي</span><small>المزيد ${I("chevron-left", "currentColor", 14)}</small></div>${rs.length ? `<div class="rvtop"><small>أكتر قاعدة فيها أخطاء</small><b class="en">${esc(ruleTitle(top))}</b><span class="pill" style="background:#fdecea;color:#c62828">${mx} ${mx > 2 ? "أخطاء" : mx === 2 ? "خطأين" : "خطأ"}</span></div>` : `<div class="hint">${reviewAll().length ? "اتقنت كل القواعد اللي غلطت فيها، شاطر!" : "مفيش أخطاء متسجلة لسه، كمّل حل وهتظهر هنا."}</div>`}</div>`;
   TK_SEEN = null;
   return head + tk + rv;
 };
